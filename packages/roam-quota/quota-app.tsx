@@ -3,6 +3,7 @@
 
 import {
 	Button,
+	ButtonLink,
 	Card,
 	Field,
 	Form,
@@ -16,21 +17,27 @@ import {
 	Text,
 } from "@earendil-works/elanor-react";
 import { type KindName, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { ModelProvider, type ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { AppProps } from "@earendil-works/pi-roam/v1/web";
 import {
+	ArrowBackIcon,
 	ErrorLine,
+	homePath,
 	RefreshIcon,
 	SettingsIcon,
 	useAction,
 	useHeld,
+	useLinkHref,
+	useLinks,
 	useMe,
 	useMessages,
 	useThings,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
+import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { ProviderMark } from "@earendil-works/pi-roam/v1/web/providers";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
 	type BalanceRow,
 	type ConnectionChange,
@@ -651,6 +658,53 @@ function DeepSeekCard({
 	);
 }
 
+/** The app's top-left back control: back to Coding on the current target, or Home at home. */
+function QuotaBackButton() {
+	const { t } = useMessages(messages);
+	const route = useRoute();
+	const links = useLinks();
+	const href = useLinkHref();
+	if (route.kind === "target" || route.kind === "at") {
+		return (
+			<Button
+				data-quota-back=""
+				density="compact"
+				hierarchy="tertiary"
+				iconStart={<ArrowBackIcon />}
+				onClick={() => links.open(route.target, { kind: "app", app: CodingApp })}
+				type="button"
+			>
+				{t("back")}
+			</Button>
+		);
+	}
+	return (
+		<ButtonLink
+			data-quota-back=""
+			density="compact"
+			hierarchy="tertiary"
+			href={href(homePath([]))}
+			iconStart={<ArrowBackIcon />}
+		>
+			{t("back")}
+		</ButtonLink>
+	);
+}
+
+/** The app page: the top-left back control and the centered content column. */
+function QuotaPage({ children, away }: { readonly children: ReactNode; readonly away?: string }) {
+	return (
+		<main className={styles.page} data-quota-app="" data-quota-away={away}>
+			<div className={styles.backBar}>
+				<QuotaBackButton />
+			</div>
+			<div className={styles.app} data-selectable="">
+				{children}
+			</div>
+		</main>
+	);
+}
+
 /** A card header's shapes while the dashboard loads. */
 function LoadingHeader() {
 	return (
@@ -755,9 +809,9 @@ export function QuotaScreen({
 	const [editing, setEditing] = useState<Service | null>(null);
 	if (report === undefined) {
 		return (
-			<main className={styles.app} data-quota-app="" data-selectable="">
+			<QuotaPage>
 				<QuotaLoading error={loadError} onRetry={onRefresh} />
-			</main>
+			</QuotaPage>
 		);
 	}
 	const now = Date.now();
@@ -766,7 +820,7 @@ export function QuotaScreen({
 		minute: "2-digit",
 	}).format(new Date(report.generatedAt));
 	return (
-		<main className={styles.app} data-quota-app="" data-selectable="">
+		<QuotaPage>
 			<header className={styles.header}>
 				<div className={styles.headingGroup}>
 					<Heading level={1} size={2}>
@@ -817,7 +871,7 @@ export function QuotaScreen({
 					result={report.deepseek}
 				/>
 			</div>
-		</main>
+		</QuotaPage>
 	);
 }
 
@@ -828,9 +882,11 @@ export function QuotaAppView(_props: AppProps) {
 	if (me === undefined) return null;
 	if (me.kind !== "person" || !me.owner) {
 		return (
-			<main className={styles.app} data-quota-away="not-owner">
-				<Text className={styles.subtitle}>{t("onlyOwners")}</Text>
-			</main>
+			<QuotaPage away="not-owner">
+				<div className={styles.empty}>
+					<Text className={styles.subtitle}>{t("onlyOwners")}</Text>
+				</div>
+			</QuotaPage>
 		);
 	}
 	return <OwnerView />;
@@ -842,16 +898,20 @@ function OwnerView() {
 	if (global.kind === "loading") return null;
 	if (global.kind === "failed") {
 		return (
-			<main className={styles.app}>
-				<ErrorLine text={global.error} />
-			</main>
+			<QuotaPage>
+				<div className={styles.empty}>
+					<ErrorLine text={global.error} />
+				</div>
+			</QuotaPage>
 		);
 	}
 	if (global.kind === "unavailable") {
 		return (
-			<main className={styles.app}>
-				<Text className={styles.subtitle}>{global.why ?? t("notAvailable")}</Text>
-			</main>
+			<QuotaPage>
+				<div className={styles.empty}>
+					<Text className={styles.subtitle}>{global.why ?? t("notAvailable")}</Text>
+				</div>
+			</QuotaPage>
 		);
 	}
 	return <Connected pi={global.held.data.info.workspace} />;
@@ -938,27 +998,27 @@ function Connected({ pi }: { readonly pi: WorkspaceId }) {
 
 	if (board.kind === "loading") {
 		return (
-			<main className={styles.app} data-quota-app="" data-selectable="">
+			<QuotaPage>
 				<QuotaLoading error={undefined} onRetry={onRefresh} />
-			</main>
+			</QuotaPage>
 		);
 	}
 	if (board.kind === "failed") {
 		return (
-			<main className={styles.app} data-quota-app="">
+			<QuotaPage>
 				<div className={styles.empty}>
 					<ErrorLine text={board.error} />
 				</div>
-			</main>
+			</QuotaPage>
 		);
 	}
 	if (board.kind === "unavailable") {
 		return (
-			<main className={styles.app} data-quota-app="">
+			<QuotaPage>
 				<div className={styles.empty}>
 					<Text>{board.why ?? t("notAvailable")}</Text>
 				</div>
-			</main>
+			</QuotaPage>
 		);
 	}
 	return (

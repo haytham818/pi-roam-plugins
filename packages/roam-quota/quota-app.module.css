@@ -1,5 +1,16 @@
 /* The quota app: Elanor tokens only. */
 
+.page {
+	position: relative;
+	inline-size: 100%;
+	min-block-size: 100%;
+}
+
+.backBar {
+	display: flex;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-small) 0;
+}
+
 .app {
 	display: flex;
 	flex-direction: column;
@@ -586,6 +597,16 @@
 .schedule {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-tertiary);
+}
+
+@media (min-width: 72rem) {
+	.backBar {
+		position: absolute;
+		inset-block-start: var(--semantic-dimension-space-padding-medium);
+		inset-inline-start: var(--semantic-dimension-space-padding-medium);
+		z-index: 1;
+		padding: 0;
+	}
 }
 
 @media (max-width: 40rem) {

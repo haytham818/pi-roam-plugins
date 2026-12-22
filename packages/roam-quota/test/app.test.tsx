@@ -98,6 +98,9 @@ describe("the quota screen", () => {
 	it("shows OpenCode meters, DeepSeek balance and the current pricing period", async () => {
 		const target = screenWith([]);
 		await target.screen.findByText("OpenCode Go");
+		const back = document.querySelector<HTMLElement>("[data-quota-back]");
+		assert.ok(back !== null);
+		assert.equal(back.textContent, "Back");
 		assert.ok(document.querySelector('[data-provider-mark="opencode-go"]') !== null);
 		assert.ok(document.querySelector('[data-provider-mark="deepseek"]') !== null);
 		const rolling = document.querySelector('[data-quota-meter="rolling"] [data-quota-percent]');
