@@ -120,6 +120,202 @@
 	font: var(--semantic-typography-ui-tertiary);
 }
 
+.loading {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+}
+
+.loadingPill {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	flex: none;
+	padding-block: var(--semantic-dimension-space-padding-xx-small);
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.loadingSpinner {
+	display: inline-flex;
+	flex: none;
+	color: var(--semantic-color-icon-secondary);
+	animation: quota-spin 1s linear infinite;
+}
+
+.loadingSpinner > svg {
+	display: block;
+}
+
+@keyframes quota-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.skeletonRows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.skeletonRow {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.skeletonRowHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.skeletonBalance,
+.skeletonPricing {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.skeletonPricing {
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.skeletonMetaRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-block-start: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.skMark {
+	display: block;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.skTitle {
+	display: block;
+	inline-size: 9rem;
+	max-inline-size: 100%;
+	block-size: 1.35rem;
+}
+
+.skSource {
+	display: block;
+	inline-size: 7rem;
+	max-inline-size: 100%;
+	block-size: 0.8rem;
+}
+
+.skAction {
+	display: block;
+	flex: none;
+	inline-size: 4.25rem;
+	block-size: 1.9rem;
+}
+
+.skLabel {
+	display: block;
+	inline-size: 6rem;
+	block-size: 0.85rem;
+}
+
+.skPercent {
+	display: block;
+	flex: none;
+	inline-size: 2.75rem;
+	block-size: 1rem;
+}
+
+.skMeter {
+	display: block;
+	inline-size: 100%;
+	block-size: 0.5rem;
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.skReset {
+	display: block;
+	inline-size: 7.5rem;
+	max-inline-size: 100%;
+	block-size: 0.7rem;
+}
+
+.skCaption {
+	display: block;
+	inline-size: 5.5rem;
+	block-size: 0.75rem;
+}
+
+.skBalance {
+	display: block;
+	inline-size: 11rem;
+	max-inline-size: 70%;
+	block-size: 2rem;
+}
+
+.skMeta,
+.skMetaShort {
+	display: block;
+	block-size: 0.75rem;
+}
+
+.skMeta {
+	inline-size: 3.5rem;
+}
+
+.skMetaShort {
+	inline-size: 5rem;
+}
+
+.skSection {
+	display: block;
+	inline-size: 5rem;
+	block-size: 1.1rem;
+}
+
+.skBadge {
+	display: block;
+	flex: none;
+	inline-size: 3rem;
+	block-size: 1.5rem;
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.skNote {
+	display: block;
+	inline-size: 9rem;
+	max-inline-size: 100%;
+	block-size: 0.8rem;
+}
+
+.skTable {
+	display: block;
+	inline-size: 100%;
+	block-size: 2.2rem;
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.skSchedule {
+	display: block;
+	inline-size: 85%;
+	block-size: 0.7rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.loadingSpinner {
+		animation: none;
+	}
+}
+
 .editor {
 	display: flex;
 	flex-direction: column;

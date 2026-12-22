@@ -183,4 +183,22 @@ describe("the quota screen", () => {
 		await target.user.click(entry);
 		await waitFor(() => assert.ok(target.log.moves.some((move) => move.to.includes(`app=${QuotaApp}`))));
 	});
+
+	it("shows an animated skeleton while the dashboard loads", async () => {
+		const target = page!;
+		target.render(
+			<QuotaScreen
+				loadError={undefined}
+				onRefresh={() => {}}
+				onSave={async () => ({ ok: true })}
+				providers={PROVIDERS}
+				providersStatus="ready"
+				refreshing={false}
+				report={undefined}
+			/>,
+		);
+		await target.screen.findByText("Loading quota…");
+		assert.ok(document.querySelector("[data-quota-loading] [data-quota-spinner]") !== null);
+		assert.ok(document.querySelectorAll("[data-quota-loading] [data-loading]").length > 5);
+	});
 });

@@ -11,6 +11,7 @@ import {
 	Meter,
 	Radio,
 	SelectionControlAndLabel,
+	Skeleton,
 	Stack,
 	Text,
 } from "@earendil-works/elanor-react";
@@ -650,6 +651,96 @@ function DeepSeekCard({
 	);
 }
 
+/** A card header's shapes while the dashboard loads. */
+function LoadingHeader() {
+	return (
+		<div className={styles.cardHeader}>
+			<div className={styles.identity}>
+				<Skeleton className={styles.skMark} />
+				<div className={styles.identityText}>
+					<Skeleton className={styles.skTitle} />
+					<Skeleton className={styles.skSource} />
+				</div>
+			</div>
+			<Skeleton className={styles.skAction} />
+		</div>
+	);
+}
+
+/** The dashboard's loading view: animated skeleton cards and a spinning status mark. */
+function QuotaLoading({ error, onRetry }: { readonly error: string | undefined; readonly onRetry: () => void }) {
+	const { t } = useMessages(messages);
+	if (error !== undefined) {
+		return (
+			<div className={styles.empty} data-quota-loading="error">
+				<ErrorLine text={error} />
+				<Button onClick={onRetry}>{t("retry")}</Button>
+			</div>
+		);
+	}
+	return (
+		<div className={styles.loading} data-quota-loading="">
+			<header className={styles.header}>
+				<div className={styles.headingGroup}>
+					<Heading level={1} size={2}>
+						{t("pageTitle")}
+					</Heading>
+					<Text className={styles.subtitle}>{t("subtitle")}</Text>
+				</div>
+				<output className={styles.loadingPill} aria-live="polite">
+					<span aria-hidden="true" className={styles.loadingSpinner} data-quota-spinner="">
+						<RefreshIcon />
+					</span>
+					<Text className={styles.updated}>{t("loading")}</Text>
+				</output>
+			</header>
+			<div aria-hidden="true" className={styles.grid}>
+				<Card className={styles.card}>
+					<div className={styles.cardBody}>
+						<LoadingHeader />
+						<div className={styles.skeletonRows}>
+							{["rolling", "weekly", "monthly"].map((id) => (
+								<div className={styles.skeletonRow} key={id}>
+									<div className={styles.skeletonRowHead}>
+										<Skeleton className={styles.skLabel} />
+										<Skeleton className={styles.skPercent} />
+									</div>
+									<Skeleton className={styles.skMeter} />
+									<Skeleton className={styles.skReset} />
+								</div>
+							))}
+						</div>
+					</div>
+				</Card>
+				<Card className={styles.card}>
+					<div className={styles.cardBody}>
+						<LoadingHeader />
+						<div className={styles.skeletonBalance}>
+							<Skeleton className={styles.skCaption} />
+							<Skeleton className={styles.skBalance} />
+							<div className={styles.skeletonMetaRow}>
+								<Skeleton className={styles.skMeta} />
+								<Skeleton className={styles.skMetaShort} />
+							</div>
+							<Skeleton className={styles.skReset} />
+						</div>
+						<div className={styles.skeletonPricing}>
+							<div className={styles.skeletonRowHead}>
+								<Skeleton className={styles.skSection} />
+								<Skeleton className={styles.skBadge} />
+							</div>
+							<Skeleton className={styles.skNote} />
+							<Skeleton className={styles.skTable} />
+							<Skeleton className={styles.skTable} />
+							<Skeleton className={styles.skSchedule} />
+						</div>
+					</div>
+				</Card>
+			</div>
+		</div>
+	);
+}
+
 /** The presentational quota dashboard, also used directly by page tests. */
 export function QuotaScreen({
 	report,
@@ -665,10 +756,7 @@ export function QuotaScreen({
 	if (report === undefined) {
 		return (
 			<main className={styles.app} data-quota-app="" data-selectable="">
-				<div className={styles.empty} data-quota-loading="">
-					{loadError !== undefined ? <ErrorLine text={loadError} /> : <Text>{t("loading")}</Text>}
-					{loadError !== undefined ? <Button onClick={onRefresh}>{t("retry")}</Button> : null}
-				</div>
+				<QuotaLoading error={loadError} onRetry={onRefresh} />
 			</main>
 		);
 	}
@@ -850,10 +938,8 @@ function Connected({ pi }: { readonly pi: WorkspaceId }) {
 
 	if (board.kind === "loading") {
 		return (
-			<main className={styles.app} data-quota-app="">
-				<div className={styles.empty} data-quota-loading="">
-					<Text>{t("loading")}</Text>
-				</div>
+			<main className={styles.app} data-quota-app="" data-selectable="">
+				<QuotaLoading error={undefined} onRetry={onRefresh} />
 			</main>
 		);
 	}
