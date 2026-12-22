@@ -2,6 +2,10 @@
 
 开发和维护 Pi Roam 插件的 monorepo。仓库本身作为一个 Pi Roam 的插件源加载，每个插件位于 `packages/<plugin>/`，各自是一个独立的 npm workspace 与一个独立的插件包（Pi Roam 文档中的 layout E）。
 
+## 插件
+
+- [Roam Secrets](packages/roam-secrets/README.md)（`roam.secrets`）：通过对话框向人索要 secret，值不进入对话；agent 可在命令中通过 `run` 使用，输出自动脱敏。支持按会话/项目/全局记住，以及一次性使用或限时过期。
+
 ## 目录结构
 
 ```text
