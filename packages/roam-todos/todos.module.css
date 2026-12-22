@@ -1,0 +1,181 @@
+/*
+ * The session's task list above the composer (`todos-dock.tsx`, `todos-panel.tsx`): the conversation's dock as the
+ * transcript's own (`dock.module.css`), the empty place that keeps no room, and the list as a small card the width of
+ * the composer's field. Elanor's tokens only.
+ */
+
+/*
+ * The conversation's dock (the transcript's `dock.module.css`): `children` in the column below the transcript's list,
+ * 8px apart, its foot the room below the composer to the window's bottom edge (the chrome leaves out its own bottom
+ * padding while `data-main-foot` shows).
+ */
+.dock {
+	--dock-room: var(--semantic-dimension-space-padding-x-large);
+
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-end: max(
+		calc(var(--dock-room) - var(--semantic-dimension-space-padding-small)),
+		var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+	);
+}
+
+/* Narrow on a touch screen: more room, clear of the screen's rounded corners and its home indicator, 24px. */
+@container (inline-size <= 42rem) {
+	@media (pointer: coarse) {
+		.dock {
+			--dock-room: var(--semantic-dimension-space-padding-xx-large);
+		}
+	}
+}
+
+/* The on-screen keyboard is up with the field focused: the field stands on the keyboard, no room below it. */
+@media (pointer: coarse) and (not (any-pointer: fine)) {
+	.dock:has([data-composer][data-keyboard-up] [data-composer-field]:focus-within) {
+		padding-block-end: 0;
+	}
+}
+
+/*
+ * The place the list is drawn into (`todos-dock.tsx`): a block of its own at the dock's start, no room at all while no
+ * list stands in it (no session, no list, or its hold not answered yet).
+ */
+.place {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.place:empty {
+	display: none;
+}
+
+/*
+ * The list: a card as wide as the composer's field, which hangs out of the column by its text inset in a wide view
+ * (`--transcript-composer-hang-inset`, the transcript's `TranscriptColumn`), as the subagents' bar does.
+ */
+.panel {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	max-block-size: 40vh;
+	min-inline-size: 0;
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	overflow-y: auto;
+	background-color: var(--semantic-color-background-surface);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.head {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.title {
+	color: var(--semantic-color-text-secondary);
+}
+
+.count {
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.items {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.item {
+	display: flex;
+	align-items: start;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The mark: a ring for a task not started, a ring with the dot of the one under way, a filled ring with its check. */
+.mark {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+	margin-block-start: 0.15em;
+	color: var(--semantic-color-background-canvas);
+	border: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-icon-secondary);
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.mark > svg {
+	flex: none;
+	inline-size: 80%;
+	block-size: 80%;
+}
+
+.item[data-roam-todo="in_progress"] .mark {
+	border-color: var(--semantic-color-text-primary);
+}
+
+.item[data-roam-todo="in_progress"] .mark::after {
+	content: "";
+	inline-size: 45%;
+	block-size: 45%;
+	background-color: var(--semantic-color-text-primary);
+	border-radius: var(--semantic-dimension-radius-full);
+	animation: pulse 1.2s ease-in-out infinite;
+}
+
+.item[data-roam-todo="done"] .mark {
+	background-color: var(--semantic-color-icon-secondary);
+	border-color: var(--semantic-color-icon-secondary);
+}
+
+/* A finished task steps back: its words in the secondary colour, struck through. */
+.item[data-roam-todo="done"] .text {
+	color: var(--semantic-color-text-secondary);
+	text-decoration: line-through;
+}
+
+.text {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-primary);
+	overflow-wrap: anywhere;
+}
+
+/* The status in words for a screen reader: the mark tells it to the eye, so the words are hidden only visually. */
+.status {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@keyframes pulse {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.item[data-roam-todo="in_progress"] .mark::after {
+		animation: none;
+	}
+}
