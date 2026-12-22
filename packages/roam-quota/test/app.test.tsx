@@ -5,11 +5,13 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
+import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
 import { waitFor } from "@testing-library/dom";
-import type { ConnectionChange, Dashboard, Service } from "../contract.ts";
+import { type ConnectionChange, type Dashboard, QuotaApp, type Service } from "../contract.ts";
 import { deepSeekPricingAt } from "../pricing.ts";
 import { type ProviderChoice, type QuotaSaveState, QuotaScreen } from "../quota-app.tsx";
+import { QuotaRailEntry } from "../quota-rail-entry.tsx";
 
 const NOW = Date.parse("2026-12-22T02:12:00Z");
 
@@ -172,5 +174,13 @@ describe("the quota screen", () => {
 			mode: "provider",
 			provider: "provider-1",
 		});
+	});
+
+	it("opens the quota app from the coding rail entry", async () => {
+		const target = page!;
+		target.render(<QuotaRailEntry root={ids.workspace("pi")} />);
+		const entry = await target.screen.findByRole("button", { name: "AI Quota" });
+		await target.user.click(entry);
+		await waitFor(() => assert.ok(target.log.moves.some((move) => move.to.includes(`app=${QuotaApp}`))));
 	});
 });

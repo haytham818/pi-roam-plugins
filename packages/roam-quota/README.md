@@ -13,7 +13,7 @@ If no matching Roam provider is available (or the provider uses a custom configu
 
 ## Notes
 
-- The app is available from the app switcher as **AI Quota / AI 余额**. Only the Pi's owner can open it.
+- The app is available from the app switcher as **AI Quota / AI 余额**, and from the coding sidebar's **AI Quota / AI 余额** entry directly below **Search**. Only the Pi's owner can open it.
 - Results are cached on the server for about a minute; **Refresh** forces a new query.
 - The DeepSeek pricing schedule is peak hours 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday, excluding Chinese public holidays. Holiday dates for 2025–2027 are built in; years outside that range fall back to weekdays only. The published rates were last checked in December 2026.
 
