@@ -80,13 +80,33 @@ cd packages/roam-secrets && npm run check && npm test && npm run test:page
 
 ## 在 Pi Roam 中加载
 
+### 安装全部插件
+
 仓库根目录本身就是一个插件源。Pi 运行后执行：
 
 ```sh
 pi-roam plugin install /path/to/pi-roam-plugins
+# 或直接从 GitHub 安装
+pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
 ```
 
-或在 Plugins 页面点击 Add plugin 选择这个目录，也可以写入 `pi.json` 的 `plugins.sources`。之后有改动时，在 Plugins 页面点击 Apply 或运行 `pi-roam apply` 即可生效。
+也可以在 Plugins 页面点击 Add plugin 选择这个目录或填写仓库地址，或写入 `pi.json` 的 `plugins.sources`。
+
+### 安装单个插件
+
+每个插件目录本身也是一个独立的插件仓库（有自己的 `package.json`、`plugin.json` 与 facet 文件），可以只安装其中之一：
+
+```sh
+pi-roam plugin install /path/to/pi-roam-plugins/packages/<插件目录>
+# 例如只安装 Roam Secrets
+pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-secrets
+```
+
+插件目录与插件名对应：`roam-quota`（`roam.quota`）、`roam-secrets`（`roam.secrets`）、`roam-todos`（`roam.todos`）、`roam-websearch`（`roam.websearch`）。
+
+从 GitHub 安装单个插件时，先把仓库 clone 到本地，再像上面那样安装所需的 `<插件目录>`（Pi Roam 的 git 源按整个仓库安装）。如果已经安装了整个仓库源，但只想启用其中一部分，可以在 Plugins 页面单独关闭，或运行 `pi-roam plugin off <插件名…>`（例如 `pi-roam plugin off roam.quota roam.todos`）。
+
+安装之后有改动时，在 Plugins 页面点击 Apply 或运行 `pi-roam apply` 即可生效。
 
 更多文档见 Pi Roam 安装包的 `docs/`：`writing-plugins.md`、`plugins.md`、`testing.md`、`page.md`、`harness.md`、`names.md`。
 
