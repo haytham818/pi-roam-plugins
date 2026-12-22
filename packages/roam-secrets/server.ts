@@ -18,9 +18,9 @@ import {
 	type Watchable,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { admitOwner, serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { serveAccess } from "./access.ts";
-import { SecretAnswer, SecretAsk, SecretKind, SecretName, SecretUse } from "./contract.ts";
+import { SecretAnswer, SecretAsk, SecretKind, SecretName, SecretsBoard, SecretUse } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { SecretAccess } from "./own.server.ts";
 
@@ -127,6 +127,18 @@ export default defineFacet((host, self) => {
 			};
 		},
 		{ admit: admitPerson, untraced: true },
+	);
+
+	host.serve(
+		SecretsBoard,
+		(_params, _principal, _admitted, self) => {
+			const access = self.get(SecretAccess, {});
+			return {
+				list: (_args, ctx) => access.saved({}, ctx),
+				remove: (args, ctx) => access.removeSaved(args, ctx),
+			};
+		},
+		{ admit: admitOwner, untraced: true },
 	);
 
 	host.serve(

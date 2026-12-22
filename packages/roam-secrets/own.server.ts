@@ -4,6 +4,7 @@
 
 import {
 	arr,
+	bool,
 	EpochMs,
 	int,
 	method,
@@ -17,7 +18,16 @@ import {
 	union,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { SecretId, SecretLifetime, SecretName, SecretRow, SecretScope, SecretValue, UsedSecret } from "./contract.ts";
+import {
+	SavedSecret,
+	SecretId,
+	SecretLifetime,
+	SecretName,
+	SecretRow,
+	SecretScope,
+	SecretValue,
+	UsedSecret,
+} from "./contract.ts";
 import { roamSecretsPlugin } from "./plugin.ts";
 
 /** A remembered secret's server-side metadata. */
@@ -104,5 +114,9 @@ export const SecretAccess = roamSecretsPlugin.local("access", {
 		list: method(obj({ session: SessionId }), arr(SecretRow)),
 		forget: method(obj({ session: SessionId, name: SecretName, scope: opt(SecretScope) }), int()),
 		forgetThing: method(obj({ thing: SecretId }), nul()),
+		/** Every live remembered secret for the owner's page, never a value. */
+		saved: method(obj({}), arr(SavedSecret)),
+		/** Removes one remembered secret by its scope, workspace and name. */
+		removeSaved: method(obj({ scope: SecretScope, workspace: WorkspaceId, name: SecretName }), bool()),
 	},
 });

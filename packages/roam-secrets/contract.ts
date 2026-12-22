@@ -3,6 +3,7 @@
 
 import {
 	arr,
+	bool,
 	EpochMs,
 	first,
 	type IdOf,
@@ -19,6 +20,7 @@ import {
 	type Static,
 	str,
 	union,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { roamSecretsPlugin } from "./plugin.ts";
@@ -31,6 +33,9 @@ export const RequestRef = str<RequestId>();
 
 /** A secret's name: how the agent refers to it later. */
 export const SecretName = str({ pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$" });
+
+/** The app id of the saved-secrets page. */
+export const SecretsApp = roamSecretsPlugin.app("app");
 
 /** A secret's value: plain text handed from the person to the server once, never stored in state. */
 export const SecretValue = str({ min: 1, max: 16_000 });
@@ -143,6 +148,34 @@ export const SecretAnswer = roamSecretsPlugin.remote("answer", {
 	methods: {
 		/** Stores the value in Pi's vault and answers the request, with only the metadata checked by the request. */
 		submit: method(obj({ request: RequestRef, value: SecretValue, scope: SecretScope, lifetime: SecretLifetime })),
+	},
+});
+
+/** One remembered secret as the owner's saved-secrets page lists it: metadata only, never its value. */
+export const SavedSecret = obj({
+	name: SecretName,
+	scope: SecretScope,
+	workspace: WorkspaceId,
+	location: str(),
+	lifetime: SecretLifetime,
+	expiresAt: union([EpochMs, nul()]),
+	createdAt: EpochMs,
+});
+
+/** One remembered secret as the saved-secrets page lists it (see `SavedSecret`). */
+export type SavedSecret = Static<typeof SavedSecret>;
+
+/** The owner's view of every remembered secret: names, places and lifetimes only; values stay in the vault. */
+export const SecretsBoard = roamSecretsPlugin.remote("board", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({}),
+	methods: {
+		/** Every live remembered secret, never a value. */
+		list: method(obj({}), arr(SavedSecret)),
+		/** Removes the remembered secret at `scope`/`workspace`/`name`; answers whether one was removed. */
+		remove: method(obj({ scope: SecretScope, workspace: WorkspaceId, name: SecretName }), bool()),
 	},
 });
 

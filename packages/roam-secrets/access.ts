@@ -24,7 +24,14 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { makeThing, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
-import { type SecretId, SecretKind, type SecretLifetime, SecretName, type SecretScope } from "./contract.ts";
+import {
+	type SavedSecret,
+	type SecretId,
+	SecretKind,
+	type SecretLifetime,
+	SecretName,
+	type SecretScope,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 import { Entries, entryKey, SecretAccess, type StoredEntry } from "./own.server.ts";
 import { roamSecretsPlugin } from "./plugin.ts";
@@ -53,6 +60,20 @@ function expiryOf(lifetime: SecretLifetime, now: EpochMs): EpochMs | null {
 /** Whether `entry` has expired by `now`. */
 function expired(entry: StoredEntry, now: EpochMs): boolean {
 	return entry.expiresAt !== null && now >= entry.expiresAt;
+}
+
+/** A workspace's display name for the saved-secrets page; its id when it cannot be read. */
+async function workspaceLabel(server: Ctx<PiRoamPrincipal>, workspace: WorkspaceId): Promise<string> {
+	try {
+		const place = await server.get(Workspace, { workspace });
+		try {
+			return place.info.value?.name ?? String(workspace);
+		} finally {
+			place.release();
+		}
+	} catch {
+		return String(workspace);
+	}
 }
 
 /** The workspace a secret of `scope` asked from `sessionWorkspace` belongs to, read inside a server root. */
@@ -343,6 +364,78 @@ export function serveAccess(host: FacetHost<PiRoamPrincipal>): void {
 							removed += 1;
 						}
 						return removed;
+					}, ctx),
+				saved: (_args: Record<string, never>, ctx: Ctx<PiRoamPrincipal>) =>
+					runtime.value.host.root(async (server) => {
+						const things = await server.get(Things, {});
+						const secrets = await server.get(Secrets, {});
+						const now = epochNow();
+						const locations = new Map<string, string>();
+						const rows: SavedSecret[] = [];
+						for (const key of await keysOf(entries, server)) {
+							const found = (await entries.get(key, server))?.entry;
+							if (found === undefined || found === null) continue;
+							if (key.startsWith(PENDING_PREFIX)) {
+								if (now - found.createdAt >= PENDING_MS) {
+									await entries.retire(key, server).catch(() => {});
+									await dropVaulted(things, secrets, found, server);
+								}
+								continue;
+							}
+							if (expired(found, now)) {
+								await entries.retire(key, server).catch(() => {});
+								await dropVaulted(things, secrets, found, server);
+								continue;
+							}
+							let location = "";
+							if (found.scope !== "global") {
+								location = locations.get(found.workspace) ?? "";
+								if (location === "") {
+									location = await workspaceLabel(server, found.workspace);
+									locations.set(found.workspace, location);
+								}
+							}
+							rows.push({
+								name: found.name,
+								scope: found.scope,
+								workspace: found.workspace,
+								location,
+								lifetime: found.lifetime,
+								expiresAt: found.expiresAt,
+								createdAt: found.createdAt,
+							});
+						}
+						const order: Record<SecretScope, number> = { conversation: 0, project: 1, global: 2 };
+						rows.sort(
+							(a, b) =>
+								order[a.scope] - order[b.scope] ||
+								a.location.localeCompare(b.location) ||
+								a.name.localeCompare(b.name) ||
+								Number(a.createdAt) - Number(b.createdAt),
+						);
+						return rows;
+					}, ctx),
+				removeSaved: (
+					{
+						scope,
+						workspace,
+						name,
+					}: {
+						scope: SecretScope;
+						workspace: WorkspaceId;
+						name: string;
+					},
+					ctx: Ctx<PiRoamPrincipal>,
+				) =>
+					runtime.value.host.root(async (server) => {
+						const key = entryKey(scope, workspace, name);
+						const entry = (await entries.get(key, server))?.entry;
+						if (entry === undefined || entry === null) return false;
+						const things = await server.get(Things, {});
+						const secrets = await server.get(Secrets, {});
+						await entries.retire(key, server);
+						await dropVaulted(things, secrets, entry, server);
+						return true;
 					}, ctx),
 				forgetThing: ({ thing }: { thing: SecretId }, ctx: Ctx<PiRoamPrincipal>) =>
 					runtime.value.host.root(async (server) => {

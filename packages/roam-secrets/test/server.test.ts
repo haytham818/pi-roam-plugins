@@ -19,7 +19,7 @@ import {
 	thingsStore,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { SecretAnswer, SecretAsk, SecretUse } from "../contract.ts";
+import { SecretAnswer, SecretAsk, SecretsBoard, SecretUse } from "../contract.ts";
 import { roamSecretsPlugin } from "../plugin.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -141,6 +141,41 @@ it("shares a project-scoped secret with another session in the same project", as
 	assert.equal(taken.value, "project-secret");
 	assert.equal(taken.scope, "project");
 	use.release();
+});
+
+it("lists and removes saved secrets for the owner only", async () => {
+	const session = await newSession();
+	const ann = await person(server, { name: "Cy", in: [session], role: "participant" }, context);
+	const raised = await raise(session, "board_key");
+	const annClient = await server.client(ann, context);
+	const answer = await annClient.get(SecretAnswer, {}, context);
+	await answer.submit(
+		{ request: raised.request, value: "board-secret", scope: "conversation", lifetime: "forever" },
+		context,
+	);
+	answer.release();
+
+	const boss = await owner(server, context);
+	const bossClient = await server.client(boss, context);
+	const board = await bossClient.get(SecretsBoard, {}, context);
+	const rows = await board.list({}, context);
+	const row = rows.find((item) => item.name === "board_key");
+	assert.ok(row !== undefined, "the saved secret is listed");
+	assert.equal(row.scope, "conversation");
+	assert.equal(row.workspace, session);
+	assert.equal(row.location, "Secrets test");
+	assert.equal(row.lifetime, "forever");
+	assert.equal(row.expiresAt, null);
+	assert.ok(!JSON.stringify(row).includes("board-secret"), "the value is never listed");
+	assert.equal(await board.remove({ scope: row.scope, workspace: row.workspace, name: row.name }, context), true);
+	assert.deepEqual(
+		(await board.list({}, context)).filter((item) => item.name === "board_key"),
+		[],
+	);
+	board.release();
+
+	const outsider = await server.client(ann, context);
+	await assert.rejects(outsider.get(SecretsBoard, {}, context));
 });
 
 it("remembers in the chosen scope, lists names without values, and forgets", async () => {
