@@ -10,18 +10,22 @@
 ├── biome.json            继承 @earendil-works/pi-roam/biome.plugin.json
 ├── scripts/typecheck.mjs 对每个插件包运行 tsc
 └── packages/
-    └── hello/            示例插件（官方 rc-counter 模板）：一个带视图的计数器
+    └── roam-secrets/     一个插件目录（每个子目录即一个 npm workspace 与一个 Pi Roam 插件）
         ├── plugin.json   插件清单：name / version / title / description
         ├── package.json  npm 包：导出 contract，声明 peer/dev 依赖与脚本
         ├── plugin.ts     plugin("<name>")：生成插件所有名字的 maker
         ├── contract.ts   插件的公共契约（kind、view 等），其他插件可以导入
-        ├── server.ts     server facet
-        ├── web.tsx       page facet（页面视图）
         ├── messages.ts   面向用户的多语言文本
-        └── test/         服务端测试与页面测试
+        ├── server.ts     server facet
+        ├── worker.ts     worker facet（如有）
+        ├── web.tsx       page facet（页面视图，如有）
+        ├── test/         服务端测试与页面测试
+        ├── README.md     插件说明（面向选择插件的用户）
+        ├── CHANGELOG.md  版本记录
+        └── tsconfig.json 继承 @earendil-works/pi-roam/tsconfig.plugin.json
 ```
 
-`packages/hello` 是可运行的最小示例，可作为新建插件的模板，也可按需删除。
+插件按需提供 facet（`server.ts`、`worker.ts`、`web.tsx` 等），文件位置与命名约定见 Pi Roam 文档 `plugins.md`。
 
 ## 环境要求
 
@@ -43,17 +47,18 @@ npm run test:page              # 所有插件的页面测试（packages/*/test/*
 单个插件也可以在它自己的目录里运行：
 
 ```sh
-cd packages/hello && npm run check && npm test && npm run test:page
+cd packages/roam-secrets && npm run check && npm test && npm run test:page
 ```
 
 ## 新建插件
 
-1. 复制 `packages/hello` 为 `packages/<插件目录>`（目录名即该插件在仓库中的路径名；插件的身份由 `plugin.json` 的 `name` 决定）。
-2. 修改：
+1. 在 `packages/` 下新建插件目录（目录名即该插件在仓库中的路径名；插件的身份由 `plugin.json` 的 `name` 决定）。可以从零创建，也可以复制现有插件后改名，或用 `pi-roam plugin new <临时目录> --name <name> --description "…"` 生成官方脚手架后再把文件移入 `packages/<插件目录>`（`plugin new` 会把该目录注册为当前 Pi 的插件源，如不需要可用 `pi-roam plugin remove` 移除）。
+2. 配置：
    - `plugin.json`：`name`（形如 `acme.reading-list`，点分隔的 kebab-case；`pi.` 和 `earendil.` 为 Pi Roam 保留）、`title`、`description`、`version`；
    - `plugin.ts`：`plugin("<name>")` 与 maker 变量名；
    - `package.json`：`name`（发布到 npm 前可改成带 scope 的名字）、`version`（必须与 `plugin.json` 一致）、`exports`、依赖与脚本；
-   - 源码与测试中的示例名称和文案。
+   - 按需添加 facet 文件（`contract.ts`、`server.ts`、`worker.ts`、`web.tsx`、`messages.ts` 等）与 `test/`；
+   - `README.md` 与 `CHANGELOG.md`。
 3. 如果新增了依赖，在仓库根目录运行 `npm install`。
 4. 运行 `npm run check && npm test && npm run test:page`。
 
