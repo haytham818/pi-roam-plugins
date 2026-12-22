@@ -6,6 +6,7 @@
 
 - [Roam Quota](packages/roam-quota/README.md)（`roam.quota`）：仅 Pi 所有者可见的 AI 用量与余额页面，显示 OpenCode Go 的 5 小时滚动、每周和每月用量，以及 DeepSeek API 余额和当前峰谷计费时段。
 - [Roam Secrets](packages/roam-secrets/README.md)（`roam.secrets`）：通过对话框向人索要 secret，值不进入对话；agent 可在命令中通过 `run` 使用，输出自动脱敏。支持按会话/项目/全局记住，以及一次性使用或限时过期。
+- [Roam Web Search](packages/roam-websearch/README.md)（`roam.websearch`）：为 agent 提供网络搜索工具（Exa 或 Tavily）；所有者在「网络搜索」页面选择提供商并把 API 密钥保存到 Pi 的 Vault，密钥只在服务端使用。
 
 ## 目录结构
 
