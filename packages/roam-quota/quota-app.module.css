@@ -1,0 +1,409 @@
+/* The quota app: Elanor tokens only. */
+
+.app {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	padding: var(--semantic-dimension-space-padding-medium);
+	max-inline-size: var(--semantic-dimension-size-max-width-content-medium);
+	margin-inline: auto;
+	inline-size: 100%;
+	box-sizing: border-box;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	align-items: flex-start;
+}
+
+.header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.headingGroup {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.subtitle {
+	color: var(--semantic-color-text-secondary);
+}
+
+.actions {
+	flex: none;
+}
+
+.updated {
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.loadError {
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-negative);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary-negative);
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	gap: var(--semantic-dimension-space-gap-medium);
+	align-items: start;
+}
+
+.card {
+	background: var(--semantic-color-background-surface);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-large);
+	padding: var(--semantic-dimension-space-padding-medium);
+	gap: 0;
+	min-inline-size: 0;
+}
+
+.cardBody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-inline-size: 0;
+}
+
+.cardHeader {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.identity {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.identityText {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.mark {
+	display: grid;
+	place-items: center;
+	flex: none;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-primary);
+}
+
+.mark svg {
+	display: block;
+}
+
+.source {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.editor {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.usageList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.usageRow {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.usageHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.usageLabel {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.usageNumbers {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.usageValue {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	font-variant-numeric: tabular-nums;
+}
+
+.status {
+	display: inline-flex;
+	align-items: center;
+	padding-block: 0.125rem;
+	padding-inline: var(--semantic-dimension-space-padding-xx-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	font: var(--semantic-typography-ui-label);
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-text-positive);
+}
+
+.status[data-status="rate-limited"] {
+	background: var(--semantic-color-background-fill-secondary-negative);
+	color: var(--semantic-color-text-negative);
+}
+
+.status:not([data-status="ok"], [data-status="rate-limited"]) {
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.meter {
+	inline-size: 100%;
+}
+
+.meterTrack {
+	inline-size: 100%;
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+.reset {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.problem {
+	padding: var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.problem[data-kind="error"] {
+	background: var(--semantic-color-background-fill-secondary-negative);
+}
+
+.problemText {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.problem[data-kind="error"] .problemText {
+	color: var(--semantic-color-text-negative);
+}
+
+.balanceBlock {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.muted {
+	color: var(--semantic-color-text-secondary);
+}
+
+.balanceRow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.balanceMain {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.balanceLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.balanceValue {
+	font: var(--semantic-typography-heading-app-3);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	letter-spacing: var(--semantic-typography-heading-app-3-letter-spacing);
+}
+
+.balanceMeta {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 9rem;
+}
+
+.balanceMetaRow {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.num {
+	font-variant-numeric: tabular-nums;
+	color: var(--semantic-color-text-primary);
+}
+
+.availability {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.availabilityDot {
+	flex: none;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--semantic-color-icon-warning);
+}
+
+.availability[data-quota-available="true"] .availabilityDot {
+	background: var(--semantic-color-icon-positive);
+}
+
+.availabilityText {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.pricing {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.pricingHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.pricingBadge {
+	display: inline-flex;
+	align-items: center;
+	padding-block: 0.125rem;
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-warning);
+	border-radius: var(--semantic-dimension-radius-full);
+	font: var(--semantic-typography-ui-label);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-warning);
+}
+
+.pricingBadge[data-period="off-peak"] {
+	background: var(--semantic-color-background-fill-secondary-positive);
+	border-color: var(--semantic-color-border-positive);
+	color: var(--semantic-color-text-positive);
+}
+
+.pricingNote {
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.priceTableWrap {
+	overflow-x: auto;
+	margin-block-start: var(--semantic-dimension-space-gap-x-small);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.priceTable {
+	inline-size: 100%;
+	border-collapse: collapse;
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.caption {
+	padding: var(--semantic-dimension-space-padding-x-small);
+	text-align: start;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.priceTable th,
+.priceTable td {
+	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-x-small);
+	text-align: end;
+	white-space: nowrap;
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.priceTable th:first-child,
+.priceTable td:first-child {
+	text-align: start;
+}
+
+.priceTable tbody tr:last-child th,
+.priceTable tbody tr:last-child td {
+	border-block-end: 0;
+}
+
+.priceTable thead th {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.schedule {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+@media (max-width: 40rem) {
+	.app {
+		padding: var(--semantic-dimension-space-padding-small);
+		gap: var(--semantic-dimension-space-gap-medium);
+	}
+
+	.card {
+		padding: var(--semantic-dimension-space-padding-small);
+	}
+
+	.balanceMeta {
+		min-inline-size: 0;
+		inline-size: 100%;
+	}
+}
