@@ -1,15 +1,15 @@
-// The web search settings screen: the provider radio group, the API key field with its Show toggle, Save passing
-// the change once, Remove saved key, and the rail entry opening the app.
+// The web search Settings part: the provider radio group, the API key field with its Show toggle, Save passing
+// the change once, Remove saved key, read-only mode, and the owner-only check.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
-import { BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
+import { allow, constant, BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
+import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
+import type { ThingSettingsProps } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
-import { type SearchSettings, type SettingsChange, WebSearchApp } from "../contract.ts";
-import { type WebSearchSaveState, WebSearchScreen } from "../websearch-app.tsx";
-import { WebSearchRailEntry } from "../websearch-rail-entry.tsx";
+import { type SearchSettings, SettingsBoard, type SettingsChange, type WebSearchSettingsKind } from "../contract.ts";
+import { type WebSearchSaveState, WebSearchScreen, WebSearchSettings } from "../websearch-settings.tsx";
 
 const NOW = Date.parse("2026-12-22T02:12:00Z");
 
@@ -27,6 +27,7 @@ function screenWith(
 	saved: SettingsChange[],
 	settings: SearchSettings,
 	save: (change: SettingsChange) => Promise<WebSearchSaveState> = async () => ({ ok: true }),
+	readOnly = false,
 ): PageStandIns {
 	const target = page!;
 	target.render(
@@ -37,6 +38,7 @@ function screenWith(
 				saved.push(change);
 				return save(change);
 			}}
+			readOnly={readOnly}
 			saving={false}
 			settings={settings}
 		/>,
@@ -47,8 +49,7 @@ function screenWith(
 it("disables Save until a key is entered, then saves the provider and key once", async () => {
 	const saved: SettingsChange[] = [];
 	const target = screenWith(saved, settingsOf());
-	await target.screen.findByText("Web search");
-	assert.ok(document.body.textContent?.includes("no API key saved yet"));
+	await target.screen.findByText("Provider: Exa · no API key saved yet");
 	const button = document.querySelector<HTMLButtonElement>("[data-websearch-save]");
 	assert.ok(button !== null);
 	assert.equal(button.disabled, true);
@@ -70,8 +71,7 @@ it("disables Save until a key is entered, then saves the provider and key once",
 it("saves a provider change keeping the saved key, and removes the key when asked", async () => {
 	const saved: SettingsChange[] = [];
 	const target = screenWith(saved, settingsOf({ hasKey: true }));
-	await target.screen.findByText("Web search");
-	assert.ok(document.body.textContent?.includes("API key saved in vault"));
+	await target.screen.findByText("Provider: Exa · API key saved in vault");
 	const input = document.querySelector<HTMLInputElement>("[data-websearch-key]");
 	assert.ok(input !== null);
 	assert.equal(input.placeholder, "Paste a new key to replace it");
@@ -95,7 +95,7 @@ it("saves a provider change keeping the saved key, and removes the key when aske
 it("shows the server's refusal in the form", async () => {
 	const saved: SettingsChange[] = [];
 	const target = screenWith(saved, settingsOf(), async () => ({ ok: false, error: "The vault is locked." }));
-	await target.screen.findByText("Web search");
+	await target.screen.findByText("Provider: Exa · no API key saved yet");
 	const input = document.querySelector<HTMLInputElement>("[data-websearch-key]");
 	assert.ok(input !== null);
 	await target.user.type(input, "exa-key-123");
@@ -106,10 +106,52 @@ it("shows the server's refusal in the form", async () => {
 	await target.screen.findByText("The vault is locked.");
 });
 
-it("opens the web search app from the coding rail entry", async () => {
-	const target = page!;
-	target.render(<WebSearchRailEntry root={ids.workspace("pi")} />);
-	const entry = await target.screen.findByRole("button", { name: "Web Search" });
-	await target.user.click(entry);
-	await waitFor(() => assert.ok(target.log.moves.some((move) => move.to.includes(`app=${WebSearchApp}`))));
+it("offers no changes when the settings part is read only", async () => {
+	const saved: SettingsChange[] = [];
+	const target = screenWith(saved, settingsOf({ hasKey: true }), undefined, true);
+	await target.screen.findByText("Provider: Exa · API key saved in vault");
+	assert.equal(document.querySelector("[data-websearch-save]"), null);
+	assert.equal(document.querySelector("[data-websearch-remove]"), null);
+	const input = document.querySelector<HTMLInputElement>("[data-websearch-key]");
+	assert.ok(input !== null);
+	assert.equal(input.disabled, true);
+});
+
+it("tells non-owners that web search settings are owner-only", async () => {
+	page!.render(<WebSearchSettings {...({ readOnly: false } as ThingSettingsProps<typeof WebSearchSettingsKind>)} />);
+	await page!.screen.findByText("Only the Pi's owner can configure web search.");
+	assert.ok(document.querySelector("[data-websearch-only-owners]") !== null);
+});
+
+it("loads web search settings once when the owner opens the settings part", async () => {
+	let settingsCalls = 0;
+	const board: StandIn = {
+		serve: (host) => {
+			host.serve(
+				SettingsBoard,
+				() => ({
+					settings: async () => {
+						settingsCalls += 1;
+						return settingsOf({ hasKey: true });
+					},
+					update: async () => settingsOf({ hasKey: true }),
+				}),
+				{ admit: () => constant(allow({})) },
+			);
+		},
+	};
+	await page!.close(context);
+	page = await pageStandIns(
+		{
+			as: { person: ids.person("owner"), name: "Owner", owner: true },
+			builtIns: ["things"],
+			serve: [board],
+		},
+		context,
+	);
+	page.render(<WebSearchSettings {...({ readOnly: false } as ThingSettingsProps<typeof WebSearchSettingsKind>)} />);
+	await page.screen.findByText("Provider: Exa · API key saved in vault");
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	assert.equal(settingsCalls, 1);
+	assert.deepEqual(page.warnings, []);
 });

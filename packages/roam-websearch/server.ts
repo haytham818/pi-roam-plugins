@@ -28,6 +28,7 @@ import {
 	type SearchSettings,
 	SettingsBoard,
 	WebSearch,
+	WebSearchSettingsKind,
 } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { SETTINGS_KEY, SearchKeyKind, SettingsDoc, type StoredSettings, WebSearchStore } from "./own.server.ts";
@@ -63,6 +64,9 @@ export default defineFacet((host) => {
 		implement: () => ({}),
 	});
 	thingServer(host, SearchKeyKind, {
+		implement: () => ({}),
+	});
+	thingServer(host, WebSearchSettingsKind, {
 		implement: () => ({}),
 	});
 
@@ -186,7 +190,7 @@ export default defineFacet((host) => {
 					const stored = await store.getSettings({}, ctx);
 					if (stored === null || stored.keyThing === null || stored.keyToken === null) {
 						throw new Error(
-							"roam-websearch: no API key is saved yet. Ask the Pi's owner to save an Exa or Tavily API key on the Roam Web Search page.",
+							"roam-websearch: no API key is saved yet. Ask the Pi's owner to save an Exa or Tavily API key in Pi Settings under Web search.",
 						);
 					}
 					const { provider } = stored;
@@ -204,12 +208,12 @@ export default defineFacet((host) => {
 							);
 						} catch {
 							throw new Error(
-								"roam-websearch: the saved API key could not be unlocked. Ask the Pi's owner to save it again on the Roam Web Search page.",
+								"roam-websearch: the saved API key could not be unlocked. Ask the Pi's owner to save it again in Pi Settings under Web search.",
 							);
 						}
 						if (value.length === 0) {
 							throw new Error(
-								"roam-websearch: the saved API key is empty. Ask the Pi's owner to save it again on the Roam Web Search page.",
+								"roam-websearch: the saved API key is empty. Ask the Pi's owner to save it again in Pi Settings under Web search.",
 							);
 						}
 						return value;

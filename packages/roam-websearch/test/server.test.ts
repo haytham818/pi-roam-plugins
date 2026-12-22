@@ -17,7 +17,13 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { type SearchAnswer, type SearchSettings, SettingsBoard, WebSearch } from "../contract.ts";
+import {
+	type SearchAnswer,
+	type SearchSettings,
+	SettingsBoard,
+	WebSearch,
+	WebSearchSettingsKind,
+} from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -121,6 +127,13 @@ async function workerSearch(query: string, count?: number): Promise<SearchAnswer
 	}
 }
 
+it("seeds the Web search settings entry in Pi", async () => {
+	await server.host.root(async (root) => {
+		const settings = (await root.get(OneThing, { kind: WebSearchSettingsKind.name })).thing;
+		await until(settings, (id) => id !== "", within("the web search settings thing", context));
+	}, context);
+});
+
 it("starts with Exa and no key, and refuses a search until the owner saves one", async () => {
 	await withBoard(async (board) => {
 		const settings = await board.settings({}, context);
@@ -218,7 +231,7 @@ it("says the provider rejected the key or could not be reached without echoing t
 		await assert.rejects(workerSearch("pi"), (error: unknown) => {
 			const message = error instanceof Error ? error.message : String(error);
 			assert.match(message, /Exa rejected the API key/);
-			assert.match(message, /Roam Web Search page/);
+			assert.match(message, /Pi Settings under Web search/);
 			assert.ok(!message.includes("exa-bad-key"));
 			return true;
 		});

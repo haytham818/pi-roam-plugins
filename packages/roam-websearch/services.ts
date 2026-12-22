@@ -195,7 +195,7 @@ export function describeSearchError(provider: SearchProvider, error: unknown): s
 	if (error instanceof SearchServiceError) {
 		switch (error.code) {
 			case "auth":
-				return `${name} rejected the API key. Ask the Pi's owner to save a valid key on the Roam Web Search page.`;
+				return `${name} rejected the API key. Ask the Pi's owner to save a valid key in Pi Settings under Web search.`;
 			case "rate-limit":
 				return `${name} is rate limiting requests; try again later.`;
 			case "network":

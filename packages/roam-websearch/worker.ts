@@ -20,14 +20,14 @@ const SEARCH_TEXT =
 	`Web search is available in code mode under \`${SEARCH_NAMESPACE}\` (\`api("${SEARCH_NAMESPACE}")\`): ` +
 	`\`${SEARCH_NAMESPACE}__search({ query, count? })\` searches the web with the provider the Pi's owner saved ` +
 	"(Exa or Tavily) and answers `{ provider, query, results: [{ title, url, snippet, published }] }`. Cite the URLs " +
-	"you use. If it fails because no API key is saved, tell the person to save one on the Roam Web Search page; " +
+	"you use. If it fails because no API key is saved, tell the person to save one in Pi Settings under Web search; " +
 	"never ask for an API key in chat.";
 
 const INSTRUCTIONS =
-	"search runs on the Pi's server with the provider and API key the owner saved on the Roam Web Search page (Exa " +
+	"search runs on the Pi's server with the provider and API key the owner saved in Pi Settings under Web search (Exa " +
 	"or Tavily): the key never reaches this session. `query` is what to find; `count` (1 to 20, default 5) is the " +
 	"most results. Answers `{ provider, query, results: [{ title, url, snippet, published }] }`. A failure saying no " +
-	"API key is saved: ask the person to save one on the Roam Web Search page, never in chat.";
+	"API key is saved: ask the person to save one in Pi Settings under Web search, never in chat.";
 
 function searchTool(session: SessionId) {
 	return defineTool({

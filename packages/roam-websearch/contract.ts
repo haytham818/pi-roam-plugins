@@ -1,8 +1,9 @@
 // The roam-websearch public contract: the supported search providers, the search result the agents' tool answers, the
-// settings the owner's page reads and changes, and the requests between the page or a session's worker and the server.
-// API keys never come back through any answer or result.
+// settings the owner's Settings part reads and changes, and the requests between it or a session's worker and the
+// server. API keys never come back through any answer or result.
 
 import {
+	admin,
 	arr,
 	bool,
 	EpochMs,
@@ -18,6 +19,7 @@ import {
 	str,
 	union,
 } from "@earendil-works/pi-roam/v1";
+import { messages } from "./messages.ts";
 import { roamWebSearchPlugin } from "./plugin.ts";
 
 export { messages } from "./messages.ts";
@@ -29,9 +31,6 @@ export type SearchProvider = Static<typeof SearchProvider>;
 /** The most results one search asks for, and the count when none is given. */
 export const MAX_SEARCH_COUNT = 20;
 export const DEFAULT_SEARCH_COUNT = 5;
-
-/** The app id of the web search settings page. */
-export const WebSearchApp = roamWebSearchPlugin.app("app");
 
 /** One page a search found. */
 export const SearchResult = obj({
@@ -57,7 +56,7 @@ export const SearchQuery = obj({
 });
 export type SearchQuery = Static<typeof SearchQuery>;
 
-/** The saved settings as the owner's page shows them: never the API key. */
+/** The saved settings as the owner's Settings part shows them: never the API key. */
 export const SearchSettings = obj({
 	provider: SearchProvider,
 	hasKey: bool(),
@@ -65,7 +64,7 @@ export const SearchSettings = obj({
 });
 export type SearchSettings = Static<typeof SearchSettings>;
 
-/** A settings change from the page: an API key is passed once and never returned. */
+/** A settings change from the Settings part: an API key is passed once and never returned. */
 export const SettingsChange = obj({
 	provider: SearchProvider,
 	apiKey: opt(str({ min: 1, max: 4000 })),
@@ -73,7 +72,7 @@ export const SettingsChange = obj({
 });
 export type SettingsChange = Static<typeof SettingsChange>;
 
-/** The settings page's server object, owner only. */
+/** The settings part's server object, owner only. */
 export const SettingsBoard = roamWebSearchPlugin.remote("board", {
 	version: 1,
 	params: {},
@@ -104,6 +103,19 @@ export const SearchKind = roamWebSearchPlugin.thing("search", {
 	version: 1,
 	ticks: {},
 	input: obj({}),
+});
+
+/**
+ * The web search settings thing (kind `roam.websearch.settings`): one seeded in Pi, visible to people at Admin. Its
+ * Settings part chooses the provider and saves, replaces or removes its API key in Pi's vault.
+ */
+export const WebSearchSettingsKind = roamWebSearchPlugin.thing("settings", {
+	version: 1,
+	seed: { name: "Web search", input: {} },
+	input: obj({}),
+	ticks: {
+		view: { label: messages.message("tickView"), for: "people", atLeast: admin, gives: [] },
+	},
 });
 
 /** The names of the tool the agents use, as installed under the kind's agent form. */

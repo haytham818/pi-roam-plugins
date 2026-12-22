@@ -1,0 +1,9 @@
+/* The web search Settings part: Elanor tokens only. */
+
+.loading {
+	color: var(--semantic-color-text-secondary);
+}
+
+.status {
+	color: var(--semantic-color-text-secondary);
+}

@@ -119,5 +119,5 @@ it("tells the model to ask the person to save a key when none is saved", async (
 	assert.equal((await h.ask("Search the web.", context)).status, "done");
 	const text = h.results()[0]?.text ?? "";
 	assert.match(text, /no API key is saved/);
-	assert.match(text, /Roam Web Search page/);
+	assert.match(text, /Pi Settings under Web search/);
 });

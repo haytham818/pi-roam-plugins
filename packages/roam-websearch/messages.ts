@@ -1,14 +1,13 @@
-// The plugin's texts people read: the web search settings page. Prompts and tool output are never translated.
+// The plugin's texts people read: the web search settings part. Prompts and tool output are never translated.
 
 import { roamWebSearchPlugin } from "./plugin.ts";
 
 export const messages = roamWebSearchPlugin.messages({
 	en: {
-		appTitle: "Web Search",
-		pageTitle: "Web search",
+		kindTitle: "Web search",
+		tickView: "Configure web search",
 		subtitle:
 			"The provider agents use to search the web. The API key is kept encrypted in Pi's vault and used only on the server.",
-		back: "Back",
 		loading: "Loading web search settings…",
 		loadFailed: "Couldn't load the web search settings.",
 		notAvailable: "Web search settings are not available here.",
@@ -37,10 +36,9 @@ export const messages = roamWebSearchPlugin.messages({
 		statusNoKey: (provider: string) => `Provider: ${provider} · no API key saved yet`,
 	},
 	"zh-Hans": {
-		appTitle: "网络搜索",
-		pageTitle: "网络搜索",
+		kindTitle: "网络搜索",
+		tickView: "配置网络搜索",
 		subtitle: "代理进行网络搜索时使用的提供商。API 密钥加密保存在 Pi 的 Vault 中，只在服务端使用。",
-		back: "返回",
 		loading: "正在加载网络搜索设置…",
 		loadFailed: "无法加载网络搜索设置。",
 		notAvailable: "此处无法查看网络搜索设置。",
