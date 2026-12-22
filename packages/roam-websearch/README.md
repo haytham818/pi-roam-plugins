@@ -24,6 +24,23 @@ The worker asks the server (`WebSearch`); the server reads the saved provider an
 
 A search before any key is saved fails with a message saying to ask the Pi's owner to save one in Pi Settings under Web search; authentication failures name the provider and never echo the key.
 
+## Install
+
+From a checkout of this repository, install only this plugin:
+
+```sh
+pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-websearch
+```
+
+From GitHub, either clone the repository and run that command, or install the whole repository source and turn off the other plugins:
+
+```sh
+pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
+pi-roam plugin off roam.quota roam.secrets roam.todos
+```
+
+You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.
+
 ## Develop
 
 ```sh

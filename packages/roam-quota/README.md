@@ -17,6 +17,23 @@ If no matching Roam provider is available (or the provider uses a custom configu
 - Results are cached on the server for about a minute; **Refresh** forces a new query.
 - The DeepSeek pricing schedule is peak hours 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday, excluding Chinese public holidays. Holiday dates for 2025–2027 are built in; years outside that range fall back to weekdays only. The published rates were last checked in December 2026.
 
+## Install
+
+From a checkout of this repository, install only this plugin:
+
+```sh
+pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-quota
+```
+
+From GitHub, either clone the repository and run that command, or install the whole repository source and turn off the other plugins:
+
+```sh
+pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
+pi-roam plugin off roam.secrets roam.todos roam.websearch
+```
+
+You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.
+
 ## Develop
 
 ```sh

@@ -13,6 +13,23 @@ The plugin seeds a **Saved secrets / 已保存的密钥** entry (`roam.secrets.s
 - `roam__secrets__secret__list()` — lists remembered secret names and scopes without values.
 - `roam__secrets__secret__forget({ name, scope? })` — removes a remembered secret.
 
+## Install
+
+From a checkout of this repository, install only this plugin:
+
+```sh
+pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-secrets
+```
+
+From GitHub, either clone the repository and run that command, or install the whole repository source and turn off the other plugins:
+
+```sh
+pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
+pi-roam plugin off roam.quota roam.todos roam.websearch
+```
+
+You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.
+
 ## Develop
 
 ```sh
