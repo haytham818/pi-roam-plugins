@@ -95,6 +95,7 @@ export function SavedSecretsScreen({
 				</div>
 				<Stack className={styles.actions} direction="row" gap="small">
 					<Button
+						className={styles.refreshButton}
 						data-secrets-refresh=""
 						disabled={loading || busy}
 						hierarchy="tertiary"
@@ -264,7 +265,8 @@ function OwnerBoard() {
 		return () => {
 			cancelled = true;
 		};
-	}, [boardRef, load]);
+		// `load.run` stays one function for the visit: depending on `load` itself would rerun on every pending flip and loop.
+	}, [boardRef, load.run]);
 
 	if (board.kind === "loading") {
 		return (

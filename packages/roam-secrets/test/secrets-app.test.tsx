@@ -3,12 +3,13 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
-import { BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
+import { allow, constant, BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
+import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
+import type { AppProps } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
-import { type SavedSecret, SecretsApp } from "../contract.ts";
-import { SavedSecretsScreen } from "../secrets-app.tsx";
+import { type SavedSecret, SecretsApp, SecretsBoard } from "../contract.ts";
+import { SavedSecretsScreen, SecretsAppView } from "../secrets-app.tsx";
 import { SecretsRailEntry } from "../secrets-rail-entry.tsx";
 
 const NOW = Date.parse("2026-12-22T02:12:00Z");
@@ -147,4 +148,36 @@ it("opens the saved-secrets app from the coding rail entry", async () => {
 	const entry = await page.screen.findByRole("button", { name: "Saved secrets" });
 	await page.user.click(entry);
 	await waitFor(() => assert.ok(page.log.moves.some((move) => move.to.includes(`app=${SecretsApp}`))));
+});
+
+it("loads saved secrets once, without reloading when the pending state settles", async () => {
+	let listCalls = 0;
+	const board: StandIn = {
+		serve: (host) => {
+			host.serve(
+				SecretsBoard,
+				() => ({
+					list: async () => {
+						listCalls += 1;
+						return [...ROWS];
+					},
+					remove: async () => true,
+				}),
+				{ admit: () => constant(allow({})) },
+			);
+		},
+	};
+	await page.close(context);
+	page = await pageStandIns(
+		{
+			as: { person: ids.person("owner"), name: "Owner", owner: true },
+			serve: [board],
+		},
+		context,
+	);
+	page.render(<SecretsAppView {...({} as AppProps)} />);
+	await page.screen.findByText("root_pw");
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	assert.equal(listCalls, 1);
+	assert.deepEqual(page.warnings, []);
 });
