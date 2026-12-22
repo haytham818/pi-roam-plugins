@@ -1,0 +1,77 @@
+# pi-roam-plugins
+
+开发和维护 Pi Roam 插件的 monorepo。仓库本身作为一个 Pi Roam 的插件源加载，每个插件位于 `packages/<plugin>/`，各自是一个独立的 npm workspace 与一个独立的插件包（Pi Roam 文档中的 layout E）。
+
+## 目录结构
+
+```text
+.
+├── package.json          根：npm workspaces + chord.plugins（"packages/*"）与仓库级脚本
+├── biome.json            继承 @earendil-works/pi-roam/biome.plugin.json
+├── scripts/typecheck.mjs 对每个插件包运行 tsc
+└── packages/
+    └── hello/            示例插件（官方 rc-counter 模板）：一个带视图的计数器
+        ├── plugin.json   插件清单：name / version / title / description
+        ├── package.json  npm 包：导出 contract，声明 peer/dev 依赖与脚本
+        ├── plugin.ts     plugin("<name>")：生成插件所有名字的 maker
+        ├── contract.ts   插件的公共契约（kind、view 等），其他插件可以导入
+        ├── server.ts     server facet
+        ├── web.tsx       page facet（页面视图）
+        ├── messages.ts   面向用户的多语言文本
+        └── test/         服务端测试与页面测试
+```
+
+`packages/hello` 是可运行的最小示例，可作为新建插件的模板，也可按需删除。
+
+## 环境要求
+
+- Node.js >= 26.15.1（与 Pi Roam 一致；Pi Roam 的安装目录自带 Node，例如 Linux 下 `~/.local/share/pi/install/node/<version>/bin`）。
+- npm（使用 npm workspaces）。
+
+## 常用命令
+
+在仓库根目录运行：
+
+```sh
+npm install --ignore-scripts   # 安装根目录与所有 workspace 的依赖
+npm run format                 # Biome 格式化与自动修复
+npm run check                  # 各插件 tsc + Biome + pi-roam plugin check
+npm test                       # 所有插件的服务端测试（packages/*/test/*.test.ts）
+npm run test:page              # 所有插件的页面测试（packages/*/test/*.test.tsx）
+```
+
+单个插件也可以在它自己的目录里运行：
+
+```sh
+cd packages/hello && npm run check && npm test && npm run test:page
+```
+
+## 新建插件
+
+1. 复制 `packages/hello` 为 `packages/<插件目录>`（目录名即该插件在仓库中的路径名；插件的身份由 `plugin.json` 的 `name` 决定）。
+2. 修改：
+   - `plugin.json`：`name`（形如 `acme.reading-list`，点分隔的 kebab-case；`pi.` 和 `earendil.` 为 Pi Roam 保留）、`title`、`description`、`version`；
+   - `plugin.ts`：`plugin("<name>")` 与 maker 变量名；
+   - `package.json`：`name`（发布到 npm 前可改成带 scope 的名字）、`version`（必须与 `plugin.json` 一致）、`exports`、依赖与脚本；
+   - 源码与测试中的示例名称和文案。
+3. 如果新增了依赖，在仓库根目录运行 `npm install`。
+4. 运行 `npm run check && npm test && npm run test:page`。
+
+`pi-roam plugin check .` 会检查以下约定：
+
+- `package.json` 必须有 `"type": "module"`，`peerDependencies` 包含 `@earendil-works/pi-roam`（范围需兼容当前 Pi Roam 版本），`devDependencies` 也包含它；React、Elanor 等宿主包不能写进依赖。
+- `exports` 只导出 `contract` 等公共契约，不能导出 `own*.ts`。
+- 每个插件目录需要 `plugin.json`、`README.md`（以 `# 标题` 开头并带一段说明）和继承 `@earendil-works/pi-roam/tsconfig.plugin.json` 的 `tsconfig.json`。
+- 每个版本对应 `CHANGELOG.md` 里的 `## [<version>]` 小节。
+
+## 在 Pi Roam 中加载
+
+仓库根目录本身就是一个插件源。Pi 运行后执行：
+
+```sh
+pi-roam plugin install /path/to/pi-roam-plugins
+```
+
+或在 Plugins 页面点击 Add plugin 选择这个目录，也可以写入 `pi.json` 的 `plugins.sources`。之后有改动时，在 Plugins 页面点击 Apply 或运行 `pi-roam apply` 即可生效。
+
+更多文档见 Pi Roam 安装包的 `docs/`：`writing-plugins.md`、`plugins.md`、`testing.md`、`page.md`、`harness.md`、`names.md`。
