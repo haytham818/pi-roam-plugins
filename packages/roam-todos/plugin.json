@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "roam.todos",
+	"version": "0.1.0",
+	"title": "Roam Todos",
+	"description": "A task list for every session: the agent writes it before starting work and marks each item as it finishes, and the list shows above the message box for everyone in the session.",
+	"requires": ["pi.sessions", "pi.transcript"]
+}
