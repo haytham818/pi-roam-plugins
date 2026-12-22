@@ -1,5 +1,7 @@
 # pi-roam-plugins
 
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 开发和维护 Pi Roam 插件的 monorepo。仓库本身作为一个 Pi Roam 的插件源加载，每个插件位于 `packages/<plugin>/`，各自是一个独立的 npm workspace 与一个独立的插件包（Pi Roam 文档中的 layout E）。
 
 ## 插件
@@ -87,3 +89,7 @@ pi-roam plugin install /path/to/pi-roam-plugins
 或在 Plugins 页面点击 Add plugin 选择这个目录，也可以写入 `pi.json` 的 `plugins.sources`。之后有改动时，在 Plugins 页面点击 Apply 或运行 `pi-roam apply` 即可生效。
 
 更多文档见 Pi Roam 安装包的 `docs/`：`writing-plugins.md`、`plugins.md`、`testing.md`、`page.md`、`harness.md`、`names.md`。
+
+## 许可证
+
+本项目基于 MIT 许可证开源，详见 [LICENSE](LICENSE)。
