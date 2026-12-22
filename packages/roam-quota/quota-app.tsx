@@ -831,6 +831,7 @@ export function QuotaScreen({
 				<Stack align="center" direction="row" gap="small" wrap="wrap" className={styles.actions}>
 					<Text className={styles.updated}>{t("updated", updated)}</Text>
 					<Button
+						className={styles.refreshButton}
 						data-quota-refresh=""
 						hierarchy="secondary"
 						iconStart={<RefreshIcon />}
@@ -965,7 +966,8 @@ function Connected({ pi }: { readonly pi: WorkspaceId }) {
 			cancelled = true;
 			clearInterval(timer);
 		};
-	}, [boardRef, load]);
+		// `load.run` stays one function for the visit: depending on `load` itself would rerun on every pending flip and loop.
+	}, [boardRef, load.run]);
 
 	const onRefresh = () => {
 		if (boardRef === undefined) return;
