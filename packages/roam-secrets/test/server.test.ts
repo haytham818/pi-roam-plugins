@@ -19,7 +19,7 @@ import {
 	thingsStore,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
-import { SecretAnswer, SecretAsk, SecretsBoard, SecretUse } from "../contract.ts";
+import { SecretAnswer, SecretAsk, SecretsBoard, SecretsSettingsKind, SecretUse } from "../contract.ts";
 import { roamSecretsPlugin } from "../plugin.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -66,6 +66,13 @@ async function newSession(): Promise<SessionId> {
 	);
 	return workspace as SessionId;
 }
+
+it("seeds the Saved secrets settings entry in Pi", async () => {
+	await server.host.root(async (root) => {
+		const settings = (await root.get(OneThing, { kind: SecretsSettingsKind.name })).thing;
+		await until(settings, (id) => id !== "", within("the saved-secrets settings thing", context));
+	}, context);
+});
 
 it("settles with metadata only and burns a once-used secret after one take", async () => {
 	const session = await newSession();

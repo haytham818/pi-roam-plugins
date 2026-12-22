@@ -62,7 +62,7 @@ function expired(entry: StoredEntry, now: EpochMs): boolean {
 	return entry.expiresAt !== null && now >= entry.expiresAt;
 }
 
-/** A workspace's display name for the saved-secrets page; its id when it cannot be read. */
+/** A workspace's display name for the saved-secrets settings part; its id when it cannot be read. */
 async function workspaceLabel(server: Ctx<PiRoamPrincipal>, workspace: WorkspaceId): Promise<string> {
 	try {
 		const place = await server.get(Workspace, { workspace });

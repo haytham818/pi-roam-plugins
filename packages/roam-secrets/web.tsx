@@ -6,22 +6,19 @@
 import { Button, Field, Form, Input, Radio, SelectionControlAndLabel, Stack, Text } from "@earendil-works/elanor-react";
 import { defineFacet, type Static, Translations } from "@earendil-works/pi-roam/v1";
 import {
-	appView,
 	ErrorLine,
 	KeyIcon,
 	type RequestFormProps,
 	requestForm,
+	thingPage,
 	useAction,
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { useEffect, useState } from "react";
-import { SecretAnswer, SecretAsk, type SecretLifetime, type SecretScope, SecretsApp } from "./contract.ts";
+import { SecretAnswer, SecretAsk, type SecretLifetime, type SecretScope, SecretsSettingsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { roamSecretsPlugin } from "./plugin.ts";
-import { SecretsAppView } from "./secrets-app.tsx";
-import { SecretsRailEntry } from "./secrets-rail-entry.tsx";
+import { SavedSecretsSettings } from "./secrets-settings.tsx";
 
 type Props = RequestFormProps<Static<typeof SecretAsk.input>, Static<typeof SecretAsk.answer>>;
 
@@ -191,20 +188,12 @@ export function SecretForm(props: Props) {
 
 export default defineFacet((_host, self) => {
 	requestForm(self, SecretAsk, SecretForm);
-	appView(self, {
-		id: SecretsApp,
-		title: messages.message("appTitle"),
+	thingPage(self, SecretsSettingsKind, {
+		title: messages.message("kindTitle"),
 		icon: KeyIcon,
-		component: SecretsAppView,
+		views: [],
+		configuration: true,
+		settings: { component: SavedSecretsSettings },
 	});
-	self.contribute(CodingRailSections, [
-		{
-			slot: "header",
-			part: roamSecretsPlugin.id("rail-entry"),
-			// AI Quota is 3 (under Search, 2): this sits directly below it.
-			order: 4,
-			component: SecretsRailEntry,
-		},
-	]);
 	self.contribute(Translations, messages.translations);
 });

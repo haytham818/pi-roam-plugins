@@ -1,16 +1,15 @@
-// The saved-secrets page's presentational screen and rail entry: metadata rows, removal confirmation,
-// loading/empty/error states, and the coding-rail entry opening the app.
+// The saved-secrets Settings part: metadata rows, removal confirmation, loading/empty/error states, and the
+// owner-only check.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { allow, constant, BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
-import type { AppProps } from "@earendil-works/pi-roam/v1/web";
+import type { ThingSettingsProps } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
-import { type SavedSecret, SecretsApp, SecretsBoard } from "../contract.ts";
-import { SavedSecretsScreen, SecretsAppView } from "../secrets-app.tsx";
-import { SecretsRailEntry } from "../secrets-rail-entry.tsx";
+import { type SavedSecret, SecretsBoard, type SecretsSettingsKind } from "../contract.ts";
+import { SavedSecretsScreen, SavedSecretsSettings } from "../secrets-settings.tsx";
 
 const NOW = Date.parse("2026-12-22T02:12:00Z");
 const ROWS: readonly SavedSecret[] = [
@@ -57,6 +56,7 @@ function screenWith(overrides: Partial<Parameters<typeof SavedSecretsScreen>[0]>
 			error={undefined}
 			loading={false}
 			onRefresh={() => {}}
+			readOnly={false}
 			onRemove={async (row) => {
 				removed.push(row);
 				return true;
@@ -143,11 +143,17 @@ it("shows loading, empty and error states with retry", async () => {
 	await waitFor(() => assert.equal(retried, 1));
 });
 
-it("opens the saved-secrets app from the coding rail entry", async () => {
-	page.render(<SecretsRailEntry root={ids.workspace("pi")} />);
-	const entry = await page.screen.findByRole("button", { name: "Saved secrets" });
-	await page.user.click(entry);
-	await waitFor(() => assert.ok(page.log.moves.some((move) => move.to.includes(`app=${SecretsApp}`))));
+it("hides removal when the settings part is read only", async () => {
+	screenWith({ readOnly: true });
+	await page.screen.findByText("root_pw");
+	assert.equal(document.querySelector("[data-secret-remove]"), null);
+	assert.ok(document.querySelector("[data-secrets-refresh]") !== null);
+});
+
+it("tells non-owners that saved secrets are owner-only", async () => {
+	page.render(<SavedSecretsSettings {...({ readOnly: false } as ThingSettingsProps<typeof SecretsSettingsKind>)} />);
+	await page.screen.findByText("Only the Pi's owner can view and manage saved secrets.");
+	assert.ok(document.querySelector("[data-secrets-only-owners]") !== null);
 });
 
 it("loads saved secrets once, without reloading when the pending state settles", async () => {
@@ -175,7 +181,7 @@ it("loads saved secrets once, without reloading when the pending state settles",
 		},
 		context,
 	);
-	page.render(<SecretsAppView {...({} as AppProps)} />);
+	page.render(<SavedSecretsSettings {...({ readOnly: false } as ThingSettingsProps<typeof SecretsSettingsKind>)} />);
 	await page.screen.findByText("root_pw");
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	assert.equal(listCalls, 1);

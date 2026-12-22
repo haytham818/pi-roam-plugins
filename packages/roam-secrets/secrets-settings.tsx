@@ -1,27 +1,28 @@
-// The saved-secrets page: the owner's list of secrets the agents remember, by scope, place and lifetime. Only
-// metadata is read from the server; values stay encrypted in Pi's vault and are never sent here. The owner can
+// The saved-secrets Settings part: the owner's list of secrets the agents remember, by scope, place and lifetime.
+// Only metadata is read from the server; values stay encrypted in Pi's vault and are never sent here. The owner can
 // remove a remembered secret.
 
-import { Button, ButtonLink, Card, Heading, Stack, Text } from "@earendil-works/elanor-react";
-import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import type { AppProps } from "@earendil-works/pi-roam/v1/web";
+import { Button, Card, Stack, Text } from "@earendil-works/elanor-react";
 import {
-	ArrowBackIcon,
 	ErrorLine,
-	homePath,
 	RefreshIcon,
+	RowNote,
+	type ThingSettingsProps,
 	useAction,
 	useHeld,
-	useLinkHref,
-	useLinks,
 	useMe,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
-import { type ReactNode, useEffect, useState } from "react";
-import { type SavedSecret, type SecretLifetime, type SecretScope, SecretsBoard } from "./contract.ts";
+import { useEffect, useState } from "react";
+import {
+	type SavedSecret,
+	type SecretLifetime,
+	type SecretScope,
+	SecretsBoard,
+	type SecretsSettingsKind,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
-import styles from "./secrets-app.module.css";
+import styles from "./secrets-settings.module.css";
 
 const NO_READ = [] as const;
 const SCOPE_LABEL: Readonly<Record<SecretScope, "scopeConversation" | "scopeProject" | "scopeGlobal">> = {
@@ -55,11 +56,12 @@ export type SavedSecretsScreenProps = {
 	readonly removing: boolean;
 	readonly error: string | undefined;
 	readonly actionError: string | undefined;
+	readonly readOnly: boolean;
 	readonly onRefresh: () => void;
 	readonly onRemove: (row: SavedSecret) => Promise<boolean>;
 };
 
-/** The saved-secrets page's content: title, refresh, loading/empty/error states and rows with remove. */
+/** The saved-secrets settings content: count, refresh, loading/empty/error states and rows with remove. */
 export function SavedSecretsScreen({
 	rows,
 	loading,
@@ -67,6 +69,7 @@ export function SavedSecretsScreen({
 	removing,
 	error,
 	actionError,
+	readOnly,
 	onRefresh,
 	onRemove,
 }: SavedSecretsScreenProps) {
@@ -80,20 +83,10 @@ export function SavedSecretsScreen({
 	};
 
 	return (
-		<Stack align="stretch" gap="large">
-			<div className={styles.header}>
-				<div className={styles.headingGroup}>
-					<Heading level={1} size={3}>
-						{t("savedTitle")}
-					</Heading>
-					<Text className={styles.subtitle}>{t("savedSubtitle")}</Text>
-					{rows !== undefined && (
-						<Text className={styles.count} data-secrets-count={rows.length}>
-							{t("savedCount", rows.length)}
-						</Text>
-					)}
-				</div>
-				<Stack className={styles.actions} direction="row" gap="small">
+		<Stack align="stretch" data-secrets-settings={readOnly ? "read" : "write"} gap="small">
+			<RowNote
+				data={{ "data-secrets-intro": "" }}
+				end={
 					<Button
 						className={styles.refreshButton}
 						data-secrets-refresh=""
@@ -106,8 +99,15 @@ export function SavedSecretsScreen({
 					>
 						{t(refreshing ? "savedRefreshing" : "savedRefresh")}
 					</Button>
-				</Stack>
-			</div>
+				}
+			>
+				{t("savedSubtitle")}
+			</RowNote>
+			{rows !== undefined && (
+				<Text className={styles.count} data-secrets-count={rows.length}>
+					{t("savedCount", rows.length)}
+				</Text>
+			)}
 			{error !== undefined && (
 				<div className={styles.actionError}>
 					<Stack align="start" gap="small">
@@ -174,7 +174,7 @@ export function SavedSecretsScreen({
 												</span>
 											</div>
 										</div>
-										{open ? (
+										{readOnly ? null : open ? (
 											<div className={styles.confirm} data-secret-confirm={key}>
 												<Text>{t("savedRemoveConfirm")}</Text>
 												<Stack direction="row" gap="small">
@@ -221,24 +221,18 @@ export function SavedSecretsScreen({
 	);
 }
 
-/** The saved-secrets app: owners see the page; others see why not. */
-export function SecretsAppView(_props: AppProps) {
+/** The Settings part: owners see the saved-secrets list; others see why not. `readOnly` offers no removal. */
+export function SavedSecretsSettings({ readOnly }: ThingSettingsProps<typeof SecretsSettingsKind>) {
 	const { t } = useMessages(messages);
 	const me = useMe();
 	if (me === undefined) return null;
 	if (me.kind !== "person" || !me.owner) {
-		return (
-			<SecretsPage away="not-owner">
-				<div className={styles.empty}>
-					<Text>{t("savedOnlyOwners")}</Text>
-				</div>
-			</SecretsPage>
-		);
+		return <RowNote data={{ "data-secrets-only-owners": "" }}>{t("savedOnlyOwners")}</RowNote>;
 	}
-	return <OwnerBoard />;
+	return <OwnerBoard readOnly={readOnly} />;
 }
 
-function OwnerBoard() {
+function OwnerBoard({ readOnly }: { readonly readOnly: boolean }) {
 	const { t } = useMessages(messages);
 	const board = useHeld(SecretsBoard, {}, NO_READ);
 	const boardRef = board.kind === "ready" ? board.held.plain : undefined;
@@ -270,32 +264,18 @@ function OwnerBoard() {
 
 	if (board.kind === "loading") {
 		return (
-			<SecretsPage>
-				<Card className={styles.card}>
-					<Text className={styles.loading} data-secrets-loading="">
-						{t("savedLoading")}
-					</Text>
-				</Card>
-			</SecretsPage>
+			<Card className={styles.card}>
+				<Text className={styles.loading} data-secrets-loading="">
+					{t("savedLoading")}
+				</Text>
+			</Card>
 		);
 	}
 	if (board.kind === "failed") {
-		return (
-			<SecretsPage>
-				<div className={styles.empty}>
-					<ErrorLine text={board.error} />
-				</div>
-			</SecretsPage>
-		);
+		return <ErrorLine text={board.error} />;
 	}
 	if (board.kind === "unavailable") {
-		return (
-			<SecretsPage>
-				<div className={styles.empty}>
-					<Text>{board.why ?? t("savedNotAvailable")}</Text>
-				</div>
-			</SecretsPage>
-		);
+		return <Text>{board.why ?? t("savedNotAvailable")}</Text>;
 	}
 
 	const onRefresh = () => {
@@ -313,7 +293,7 @@ function OwnerBoard() {
 	};
 
 	const onRemove = async (row: SavedSecret): Promise<boolean> => {
-		if (boardRef === undefined) return false;
+		if (readOnly || boardRef === undefined) return false;
 		const result = await remove.run(async (ctx) => {
 			const removed = await boardRef.remove({ scope: row.scope, workspace: row.workspace, name: row.name }, ctx);
 			if (!removed) return false;
@@ -334,64 +314,16 @@ function OwnerBoard() {
 	};
 
 	return (
-		<SecretsPage>
-			<SavedSecretsScreen
-				actionError={actionError}
-				error={loadError}
-				loading={rows === undefined}
-				onRefresh={onRefresh}
-				onRemove={onRemove}
-				refreshing={load.pending}
-				removing={remove.pending}
-				rows={rows}
-			/>
-		</SecretsPage>
-	);
-}
-
-/** The app's top-left back control: back to Coding on the current target, or Home at home. */
-function SecretsBackButton() {
-	const { t } = useMessages(messages);
-	const route = useRoute();
-	const links = useLinks();
-	const href = useLinkHref();
-	if (route.kind === "target" || route.kind === "at") {
-		return (
-			<Button
-				data-secrets-back=""
-				density="compact"
-				hierarchy="tertiary"
-				iconStart={<ArrowBackIcon />}
-				onClick={() => links.open(route.target, { kind: "app", app: CodingApp })}
-				type="button"
-			>
-				{t("savedBack")}
-			</Button>
-		);
-	}
-	return (
-		<ButtonLink
-			data-secrets-back=""
-			density="compact"
-			hierarchy="tertiary"
-			href={href(homePath([]))}
-			iconStart={<ArrowBackIcon />}
-		>
-			{t("savedBack")}
-		</ButtonLink>
-	);
-}
-
-/** The app page: the top-left back control and the centered content column. */
-function SecretsPage({ children, away }: { readonly children: ReactNode; readonly away?: string }) {
-	return (
-		<main className={styles.page} data-secrets-app="" data-secrets-away={away}>
-			<div className={styles.backBar}>
-				<SecretsBackButton />
-			</div>
-			<div className={styles.app} data-selectable="">
-				{children}
-			</div>
-		</main>
+		<SavedSecretsScreen
+			actionError={actionError}
+			error={loadError}
+			loading={rows === undefined}
+			onRefresh={onRefresh}
+			onRemove={onRemove}
+			readOnly={readOnly}
+			refreshing={load.pending}
+			removing={remove.pending}
+			rows={rows}
+		/>
 	);
 }

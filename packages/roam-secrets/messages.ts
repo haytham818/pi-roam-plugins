@@ -1,4 +1,4 @@
-// The plugin's texts people read: the request form, the saved-secrets page, its scopes and lifetimes, and refusals.
+// The plugin's texts people read: the request form, the saved-secrets settings part, its scopes and lifetimes, and refusals.
 
 import { roamSecretsPlugin } from "./plugin.ts";
 
@@ -34,8 +34,8 @@ export const messages = roamSecretsPlugin.messages({
 		notPerson: "Only a signed-in person can enter a secret here.",
 		notWorker: "Only this session's worker can read its secrets.",
 		badRequest: "This is not a secret request.",
-		appTitle: "Saved secrets",
-		savedTitle: "Saved secrets",
+		kindTitle: "Saved secrets",
+		tickView: "View saved secrets",
 		savedSubtitle:
 			"Secrets remembered for agents. Only their names, places and lifetimes are shown; values stay encrypted in Pi's vault.",
 		savedLoading: "Loading saved secrets…",
@@ -53,7 +53,6 @@ export const messages = roamSecretsPlugin.messages({
 		savedRemoveCancel: "Cancel",
 		savedRemoveFailed: "Couldn't remove this secret. Try again.",
 		savedActionBusy: "Another operation is still running.",
-		savedBack: "Back",
 		savedScope: "Scope",
 		savedLifetime: "Lifetime",
 		savedExpires: "Expires",
@@ -92,8 +91,8 @@ export const messages = roamSecretsPlugin.messages({
 		notPerson: "只有已登录的人可以在这里输入密钥。",
 		notWorker: "只有当前会话的 worker 可以读取它的密钥。",
 		badRequest: "这不是一个密钥请求。",
-		appTitle: "已保存的密钥",
-		savedTitle: "已保存的密钥",
+		kindTitle: "已保存的密钥",
+		tickView: "查看已保存的密钥",
 		savedSubtitle: "代理记住的密钥。这里只显示名称、位置与期限；密钥值加密保存在 Pi 的 Vault 中。",
 		savedLoading: "正在加载已保存的密钥…",
 		savedEmpty: "还没有已保存的密钥。",
@@ -110,7 +109,6 @@ export const messages = roamSecretsPlugin.messages({
 		savedRemoveCancel: "取消",
 		savedRemoveFailed: "无法删除这个密钥，请重试。",
 		savedActionBusy: "另一个操作仍在进行中。",
-		savedBack: "返回",
 		savedScope: "范围",
 		savedLifetime: "期限",
 		savedExpires: "到期时间",

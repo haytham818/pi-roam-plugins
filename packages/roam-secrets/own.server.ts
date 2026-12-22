@@ -114,7 +114,7 @@ export const SecretAccess = roamSecretsPlugin.local("access", {
 		list: method(obj({ session: SessionId }), arr(SecretRow)),
 		forget: method(obj({ session: SessionId, name: SecretName, scope: opt(SecretScope) }), int()),
 		forgetThing: method(obj({ thing: SecretId }), nul()),
-		/** Every live remembered secret for the owner's page, never a value. */
+		/** Every live remembered secret for the owner's settings part, never a value. */
 		saved: method(obj({}), arr(SavedSecret)),
 		/** Removes one remembered secret by its scope, workspace and name. */
 		removeSaved: method(obj({ scope: SecretScope, workspace: WorkspaceId, name: SecretName }), bool()),

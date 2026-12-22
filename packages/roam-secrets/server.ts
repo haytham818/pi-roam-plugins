@@ -1,5 +1,5 @@
 // The roam-secrets plugin on the server: the secret kind (its vault values follow its things), the request type the
-// agents' `request` tool raises, the page's submit endpoint and the session worker's secret use endpoint. The secret
+// agents' `request` tool raises, the settings part's submit endpoint and the session worker's secret use endpoint. The secret
 // value goes only from the page to `SecretAccess.stage` and is put in Pi's vault there; the request's answer and the
 // request's settlement carry metadata only.
 
@@ -20,7 +20,15 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { admitOwner, serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { serveAccess } from "./access.ts";
-import { SecretAnswer, SecretAsk, SecretKind, SecretName, SecretsBoard, SecretUse } from "./contract.ts";
+import {
+	SecretAnswer,
+	SecretAsk,
+	SecretKind,
+	SecretName,
+	SecretsBoard,
+	SecretsSettingsKind,
+	SecretUse,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 import { SecretAccess } from "./own.server.ts";
 
@@ -51,6 +59,9 @@ export default defineFacet((host, self) => {
 		deleted: async (thing, ctx) => {
 			await (await ctx.get(SecretAccess, {})).forgetThing({ thing }, ctx);
 		},
+	});
+	thingServer(host, SecretsSettingsKind, {
+		implement: () => ({}),
 	});
 	serveAccess(host);
 

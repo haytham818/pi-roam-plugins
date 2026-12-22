@@ -1,7 +1,9 @@
-// The roam-secrets public contract: the secret request type, the secret kind, the page's and worker's requests to the
-// server, and the values they exchange. The secret itself never comes through the request's answer or its result.
+// The roam-secrets public contract: the secret request type, the secret and settings kinds, the settings part's and
+// worker's requests to the server, and the values they exchange. The secret itself never comes through the request's
+// answer or its result.
 
 import {
+	admin,
 	arr,
 	bool,
 	EpochMs,
@@ -34,9 +36,6 @@ export const RequestRef = str<RequestId>();
 /** A secret's name: how the agent refers to it later. */
 export const SecretName = str({ pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$" });
 
-/** The app id of the saved-secrets page. */
-export const SecretsApp = roamSecretsPlugin.app("app");
-
 /** A secret's value: plain text handed from the person to the server once, never stored in state. */
 export const SecretValue = str({ min: 1, max: 16_000 });
 
@@ -66,6 +65,19 @@ export const SecretKind = roamSecretsPlugin.thing("secret", {
 	version: 1,
 	ticks: {},
 	input: obj({}),
+});
+
+/**
+ * The saved-secrets settings thing (kind `roam.secrets.settings`): one seeded in Pi, visible to people at Admin. Its
+ * Settings part lists the secrets agents remember (metadata only) and lets the owner remove one.
+ */
+export const SecretsSettingsKind = roamSecretsPlugin.thing("settings", {
+	version: 1,
+	seed: { name: "Saved secrets", input: {} },
+	input: obj({}),
+	ticks: {
+		view: { label: messages.message("tickView"), for: "people", atLeast: admin, gives: [] },
+	},
 });
 
 /** A secret thing's id. */
@@ -139,7 +151,7 @@ export const SecretUse = roamSecretsPlugin.remote("use", {
 	},
 });
 
-/** What a person's page submits for a secret request: the value once, and where and how long to keep it. */
+/** What a person's form submits for a secret request: the value once, and where and how long to keep it. */
 export const SecretAnswer = roamSecretsPlugin.remote("answer", {
 	version: 1,
 	params: {},
@@ -151,7 +163,7 @@ export const SecretAnswer = roamSecretsPlugin.remote("answer", {
 	},
 });
 
-/** One remembered secret as the owner's saved-secrets page lists it: metadata only, never its value. */
+/** One remembered secret as the owner's saved-secrets settings part lists it: metadata only, never its value. */
 export const SavedSecret = obj({
 	name: SecretName,
 	scope: SecretScope,
@@ -162,7 +174,7 @@ export const SavedSecret = obj({
 	createdAt: EpochMs,
 });
 
-/** One remembered secret as the saved-secrets page lists it (see `SavedSecret`). */
+/** One remembered secret as the saved-secrets settings part lists it (see `SavedSecret`). */
 export type SavedSecret = Static<typeof SavedSecret>;
 
 /** The owner's view of every remembered secret: names, places and lifetimes only; values stay in the vault. */
