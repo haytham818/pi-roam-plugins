@@ -115,7 +115,6 @@
 	justify-content: center;
 	inline-size: var(--semantic-dimension-size-icon-small);
 	block-size: var(--semantic-dimension-size-icon-small);
-	margin-block-start: 0.15em;
 	color: var(--semantic-color-background-canvas);
 	border: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-icon-secondary);
 	border-radius: var(--semantic-dimension-radius-full);
@@ -127,11 +126,16 @@
 	block-size: 80%;
 }
 
-.item[data-roam-todo="in_progress"] .mark {
+/* In a row of the list the mark sits on the first line of the words. */
+.item .mark {
+	margin-block-start: 0.15em;
+}
+
+.mark[data-mark="in_progress"] {
 	border-color: var(--semantic-color-text-primary);
 }
 
-.item[data-roam-todo="in_progress"] .mark::after {
+.mark[data-mark="in_progress"]::after {
 	content: "";
 	inline-size: 45%;
 	block-size: 45%;
@@ -140,7 +144,7 @@
 	animation: pulse 1.2s ease-in-out infinite;
 }
 
-.item[data-roam-todo="done"] .mark {
+.mark[data-mark="done"] {
 	background-color: var(--semantic-color-icon-secondary);
 	border-color: var(--semantic-color-icon-secondary);
 }
@@ -175,7 +179,61 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.item[data-roam-todo="in_progress"] .mark::after {
+	.mark[data-mark="in_progress"]::after {
 		animation: none;
 	}
+}
+
+/*
+ * A narrow viewport (a phone): the card folds to one line over the composer — the item of the moment, the count and
+ * a chevron — and opens to the whole list on a press, taking less room than the wide card (30vh at most).
+ */
+.panel[data-roam-todos-narrow] {
+	max-block-size: 30vh;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+}
+
+/* The one line of a folded card, and the title row of an open one: a control across the card, a finger high. */
+.bar {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-block-size: var(--semantic-dimension-size-large);
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* The folded line's words: one line, the item's own (a long one ends in an ellipsis; the whole list is a press away). */
+.panel[data-roam-todos-narrow] .bar .title {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-primary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.panel[data-roam-todos-narrow] .bar .mark {
+	margin-block-start: 0;
+}
+
+.chevron {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.bar:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+	border-radius: var(--semantic-dimension-radius-small);
 }

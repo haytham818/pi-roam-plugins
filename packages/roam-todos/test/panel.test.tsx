@@ -12,7 +12,7 @@ import {
 	type SessionId,
 	Translations,
 } from "@earendil-works/pi-roam/v1";
-import { ids } from "@earendil-works/pi-roam/v1/testing";
+import { ids, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import {
 	type PageStandIns,
 	pageStandIns,
@@ -160,5 +160,55 @@ it("draws the list in the reader's language", async () => {
 		assert.ok(text.includes("1/2"), text);
 		assert.ok(text.includes("已完成"), text);
 		assert.ok(text.includes("进行中"), text);
+	});
+});
+
+it("folds to one line on a phone and opens on a press", async () => {
+	const target = page!;
+	target.behavior.setViewport(PHONE);
+	target.render(
+		<TranscriptDock>
+			<div data-test-composer="">
+				<Part session={SESSION} />
+			</div>
+		</TranscriptDock>,
+	);
+	items.set([
+		{ text: "Read the code", status: "done" },
+		{ text: "Write the fix", status: "in_progress" },
+		{ text: "Run the tests", status: "pending" },
+	]);
+	// Folded: one line over the composer, saying the item under way and the count, with no rows drawn.
+	const toggle = (): HTMLButtonElement | null => document.querySelector<HTMLButtonElement>("[data-roam-todos-toggle]");
+	await eventually(() => {
+		const button = toggle();
+		assert.ok(button !== null);
+		assert.equal(button.getAttribute("aria-expanded"), "false");
+		const text = button.textContent ?? "";
+		assert.ok(text.includes("Write the fix"), text);
+		assert.ok(text.includes("1/3"), text);
+		assert.equal(document.querySelectorAll("[data-roam-todo]").length, 0);
+	});
+	// A press opens the whole list.
+	await target.user.click(toggle()!);
+	await eventually(() => {
+		assert.equal(toggle()?.getAttribute("aria-expanded"), "true");
+		assert.equal(document.querySelectorAll("[data-roam-todo]").length, 3);
+	});
+	// And another folds it back.
+	await target.user.click(toggle()!);
+	await eventually(() => {
+		assert.equal(toggle()?.getAttribute("aria-expanded"), "false");
+		assert.equal(document.querySelectorAll("[data-roam-todo]").length, 0);
+	});
+	// All done: the folded line says so instead of naming an item.
+	items.set([
+		{ text: "Read the code", status: "done" },
+		{ text: "Write the fix", status: "done" },
+	]);
+	await eventually(() => {
+		const text = toggle()?.textContent ?? "";
+		assert.ok(text.includes("All done"), text);
+		assert.ok(text.includes("2/2"), text);
 	});
 });
