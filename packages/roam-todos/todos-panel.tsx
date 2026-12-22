@@ -1,8 +1,8 @@
 // The session's task list above the composer: the composer's part (`TodosConnector`, a `below` part that draws nothing
 // where it stands) carries the session's list up into the dock's place (`useTodoPlace`) through a portal, held on the
-// server (`Todos`, live), and `TodoList` draws it as a small card with the count of what is done. On a narrow viewport
-// (a phone) the card folds into one line — the item under way (or the first not started), the count and a chevron —
-// and opens to the whole list on a press: the room above the composer stays the composer's.
+// server (`Todos`, live), and `TodoList` draws it as a small card. The card folds into one line — the item under way (or
+// the first not started, or that all are done), the count and a chevron — and opens to the whole list on a press: the
+// room above the composer stays the composer's, on a phone and on a wide screen alike.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import {
@@ -45,20 +45,20 @@ function SessionTodos({ session }: { readonly session: SessionId }) {
 }
 
 /**
- * A session's task list: on a wide viewport its title with how many are done and every item with its mark and its
- * line; on a narrow one, one line for the item of the moment and a press that opens the whole list.
+ * A session's task list: folded, one line for the item of the moment with how many are done and a chevron; pressed, the
+ * title and every item with its mark and its line.
  */
 export function TodoList({ items }: { readonly items: readonly TodoItem[] }) {
 	const { t } = useMessages(messages);
+	// Only a narrow viewport keeps the card a little smaller while open (the panel's own rule); the folding is all
+	// viewports'.
 	const narrow = useNarrowViewport();
-	// Only the narrow viewport folds: a wide one keeps the list open, whatever was pressed before the window narrowed.
 	const [open, setOpen] = useState(false);
 	const done = items.filter((item) => item.status === "done").length;
 	const count = t("count", done, items.length);
 	// The line a folded card speaks for: the item under way, else the first still to do, else none (all done).
 	const current =
 		items.find((item) => item.status === "in_progress") ?? items.find((item) => item.status === "pending");
-	const folded = narrow && !open;
 	return (
 		<section
 			aria-label={t("title")}
@@ -66,27 +66,20 @@ export function TodoList({ items }: { readonly items: readonly TodoItem[] }) {
 			data-roam-todos=""
 			data-roam-todos-narrow={narrow ? "" : undefined}
 		>
-			{narrow ? (
-				<button
-					aria-expanded={open}
-					aria-label={open ? t("collapse") : t("expand")}
-					className={styles.bar}
-					data-roam-todos-toggle=""
-					onClick={() => setOpen(!open)}
-					type="button"
-				>
-					{folded ? <Mark status={current?.status ?? "done"} /> : null}
-					<span className={styles.title}>{folded ? (current?.text ?? t("allDone")) : t("title")}</span>
-					<span className={styles.count}>{count}</span>
-					{open ? <ExpandLessIcon className={styles.chevron} /> : <ExpandMoreIcon className={styles.chevron} />}
-				</button>
-			) : (
-				<header className={styles.head}>
-					<span className={styles.title}>{t("title")}</span>
-					<span className={styles.count}>{count}</span>
-				</header>
-			)}
-			{folded ? null : (
+			<button
+				aria-expanded={open}
+				aria-label={open ? t("collapse") : t("expand")}
+				className={styles.bar}
+				data-roam-todos-toggle=""
+				onClick={() => setOpen(!open)}
+				type="button"
+			>
+				{open ? null : <Mark status={current?.status ?? "done"} />}
+				<span className={styles.title}>{open ? t("title") : (current?.text ?? t("allDone"))}</span>
+				<span className={styles.count}>{count}</span>
+				{open ? <ExpandLessIcon className={styles.chevron} /> : <ExpandMoreIcon className={styles.chevron} />}
+			</button>
+			{open ? (
 				<ol className={styles.items}>
 					{items.map((item, at) => (
 						// The list holds no ids: an item's place and words tell one from another; the list is written whole.
@@ -97,7 +90,7 @@ export function TodoList({ items }: { readonly items: readonly TodoItem[] }) {
 						</li>
 					))}
 				</ol>
-			)}
+			) : null}
 		</section>
 	);
 }

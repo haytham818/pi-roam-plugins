@@ -99,7 +99,7 @@ function Part({ session }: { readonly session: SessionId }) {
 
 const list = (): Element | null => document.querySelector("[data-roam-todos]");
 
-it("shows the session's list above the composer, following it live", async () => {
+it("shows the session's list above the composer, folded, and opens it on a press, following it live", async () => {
 	const target = page!;
 	target.render(
 		<TranscriptDock>
@@ -116,7 +116,28 @@ it("shows the session's list above the composer, following it live", async () =>
 		{ text: "Write the fix", status: "in_progress" },
 		{ text: "Run the tests", status: "pending" },
 	]);
-	await eventually(() => assert.ok(list()?.textContent?.includes("1/3"), list()?.textContent ?? "no list"));
+	// Folded: one line naming the item under way and the count, no rows drawn.
+	const toggle = (): HTMLButtonElement | null => document.querySelector<HTMLButtonElement>("[data-roam-todos-toggle]");
+	await eventually(() => {
+		const button = toggle();
+		assert.ok(button !== null);
+		assert.equal(button.getAttribute("aria-expanded"), "false");
+		const text = button.textContent ?? "";
+		assert.ok(text.includes("Write the fix"), text);
+		assert.ok(text.includes("1/3"), text);
+		assert.equal(document.querySelectorAll("[data-roam-todo]").length, 0);
+	});
+	// The list stands in the dock's place, above the composer's own content.
+	const place = document.querySelector("[data-roam-todos-place]");
+	const composer = document.querySelector("[data-test-composer]");
+	assert.ok(place !== null && composer !== null);
+	assert.equal(place.nextElementSibling === composer, true);
+	// A press opens the whole list.
+	await target.user.click(toggle()!);
+	await eventually(() => {
+		assert.equal(toggle()?.getAttribute("aria-expanded"), "true");
+		assert.equal(document.querySelectorAll("[data-roam-todo]").length, 3);
+	});
 	const rows = [...document.querySelectorAll("[data-roam-todo]")];
 	assert.deepEqual(
 		rows.map((row) => [row.getAttribute("data-roam-todo"), row.textContent]),
@@ -126,18 +147,20 @@ it("shows the session's list above the composer, following it live", async () =>
 			["pending", "Run the testsNot started"],
 		],
 	);
-	// The list stands in the dock's place, above the composer's own content.
-	const place = document.querySelector("[data-roam-todos-place]");
-	const composer = document.querySelector("[data-test-composer]");
-	assert.ok(place !== null && composer !== null);
-	assert.equal(place.nextElementSibling, composer);
 	// A later write replaces the list, live.
 	items.set([
 		{ text: "Read the code", status: "done" },
 		{ text: "Write the fix", status: "done" },
 		{ text: "Run the tests", status: "done" },
 	]);
-	await eventually(() => assert.ok(list()?.textContent?.includes("3/3"), list()?.textContent ?? "no list"));
+	await eventually(() => assert.ok(toggle()?.textContent?.includes("3/3"), toggle()?.textContent ?? "no bar"));
+	// Folded again, the line says that all are done.
+	await target.user.click(toggle()!);
+	await eventually(() => {
+		const text = toggle()?.textContent ?? "";
+		assert.ok(text.includes("All done"), text);
+		assert.ok(text.includes("3/3"), text);
+	});
 	// An empty list takes it away.
 	items.set([]);
 	await eventually(() => assert.equal(list() === null, true));
@@ -154,10 +177,17 @@ it("draws the list in the reader's language", async () => {
 			]}
 		/>,
 	);
+	// Folded: the item under way and the count, in Chinese too (the texts the test wrote).
+	await eventually(() => {
+		const text = list()?.textContent ?? "";
+		assert.ok(text.includes("写修复"), text);
+		assert.ok(text.includes("1/2"), text);
+	});
+	// Opened: the title and each item's status in the reader's language.
+	await target.user.click(document.querySelector<HTMLButtonElement>("[data-roam-todos-toggle]")!);
 	await eventually(() => {
 		const text = list()?.textContent ?? "";
 		assert.ok(text.includes("待办事项"), text);
-		assert.ok(text.includes("1/2"), text);
 		assert.ok(text.includes("已完成"), text);
 		assert.ok(text.includes("进行中"), text);
 	});

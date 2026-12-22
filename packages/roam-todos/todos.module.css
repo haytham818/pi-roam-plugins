@@ -73,13 +73,6 @@
 	user-select: text;
 }
 
-.head {
-	display: flex;
-	align-items: baseline;
-	gap: var(--semantic-dimension-space-gap-small);
-	font: var(--semantic-typography-ui-secondary);
-}
-
 .title {
 	color: var(--semantic-color-text-secondary);
 }
@@ -185,15 +178,15 @@
 }
 
 /*
- * A narrow viewport (a phone): the card folds to one line over the composer — the item of the moment, the count and
- * a chevron — and opens to the whole list on a press, taking less room than the wide card (30vh at most).
+ * A narrow viewport (a phone): the open card takes less room (30vh at most) and sits closer to its edges.
  */
 .panel[data-roam-todos-narrow] {
 	max-block-size: 30vh;
 	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
 }
 
-/* The one line of a folded card, and the title row of an open one: a control across the card, a finger high. */
+/* The one line of a folded card, and the title row of an open one: a control across the card, a finger high, with the
+ * words in the primary colour (an open card's title is its own label, dimmer). */
 .bar {
 	display: flex;
 	align-items: center;
@@ -212,7 +205,7 @@
 }
 
 /* The folded line's words: one line, the item's own (a long one ends in an ellipsis; the whole list is a press away). */
-.panel[data-roam-todos-narrow] .bar .title {
+.bar .title {
 	flex: 1 1 auto;
 	min-inline-size: 0;
 	color: var(--semantic-color-text-primary);
@@ -221,7 +214,7 @@
 	white-space: nowrap;
 }
 
-.panel[data-roam-todos-narrow] .bar .mark {
+.bar .mark {
 	margin-block-start: 0;
 }
 
@@ -230,6 +223,16 @@
 	inline-size: var(--semantic-dimension-size-icon-small);
 	block-size: var(--semantic-dimension-size-icon-small);
 	color: var(--semantic-color-icon-secondary);
+}
+
+.bar[aria-expanded="true"] .title {
+	color: var(--semantic-color-text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.bar:hover .chevron {
+		color: var(--semantic-color-icon-primary);
+	}
 }
 
 .bar:focus-visible {
