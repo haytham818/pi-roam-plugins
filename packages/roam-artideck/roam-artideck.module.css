@@ -1,0 +1,143 @@
+/* The Artideck session header link, pane and Settings part: Elanor's tokens only. */
+
+.headerLink {
+	display: inline-flex;
+	align-items: center;
+	max-inline-size: 18rem;
+	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.headerLink:hover,
+.headerLink:focus-visible {
+	color: var(--semantic-color-text-primary);
+	background-color: var(--semantic-color-background-surface);
+}
+
+.headerLink:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.headerLink[data-roam-artideck-header="waiting"] {
+	color: var(--semantic-color-text-primary);
+}
+
+.pane {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding: var(--semantic-dimension-space-padding-medium);
+	overflow-y: auto;
+	font: var(--semantic-typography-ui-secondary);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.paneHead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.paneHead a,
+.item a {
+	color: var(--semantic-color-text-link, var(--semantic-color-text-primary));
+	text-decoration: none;
+}
+
+.paneHead a:hover,
+.item a:hover {
+	text-decoration: underline;
+}
+
+.paneTitle,
+.sectionTitle {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-emphasis);
+}
+
+.paneSection {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.item {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.itemTitle {
+	overflow-wrap: anywhere;
+}
+
+.type,
+.muted {
+	color: var(--semantic-color-text-secondary);
+}
+
+.waitingItem {
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-primary);
+	background-color: var(--semantic-color-background-surface);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.statusGrid {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+	margin: 0;
+}
+
+.statusGrid dt {
+	color: var(--semantic-color-text-secondary);
+}
+
+.statusGrid dd {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	overflow-wrap: anywhere;
+}
+
+.installHint {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.command {
+	display: inline-block;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-primary);
+	font-family: var(--semantic-typography-family-mono, monospace);
+	font-size: 0.9em;
+	background-color: var(--semantic-color-background-surface);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	overflow-wrap: anywhere;
+	-webkit-user-select: all;
+	user-select: all;
+}
