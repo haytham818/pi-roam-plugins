@@ -10,6 +10,7 @@
 - [Roam Secrets](packages/roam-secrets/README.md)（`roam.secrets`）：通过对话框向人索要 secret，值不进入对话；agent 可在命令中通过 `run` 使用，输出自动脱敏。支持按会话/项目/全局记住，以及一次性使用或限时过期；Pi 设置的「Saved secrets」条目供所有者查看与删除。
 - [Roam Web Search](packages/roam-websearch/README.md)（`roam.websearch`）：为 agent 提供网络搜索工具（Exa 或 Tavily）；所有者在 Pi 设置的「Web search」条目选择提供商并把 API 密钥保存到 Pi 的 Vault，密钥只在服务端使用。
 - [Roam Todos](packages/roam-todos/README.md)（`roam.todos`）：为每个会话提供一份任务清单；agent 在开始前用 `roam__todos__todo__write` 写下计划，每完成一项就更新状态，清单实时显示在对话框上方。
+- [Roam Auto Name](packages/roam-autoname/README.md)（`roam.autoname`）：自动为对话命名；用户发送第一条消息时用配置的模型生成标题，也可以在对话右键菜单里点击「自动重命名」手动重新生成，模型在 Pi 设置的「自动重命名」中选择。
 - [Roam Ask](packages/roam-ask/README.md)（`roam.ask`）：增强的提问工具；agent 用 `roam__ask__question__ask` 一次问多个问题（写作回答、单选、多选，可带「其他」自由填写），工具调用等待回答并直接返回答案。
 
 ## 目录结构
@@ -103,7 +104,7 @@ pi-roam plugin install /path/to/pi-roam-plugins/packages/<插件目录>
 pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-secrets
 ```
 
-插件目录与插件名对应：`roam-quota`（`roam.quota`）、`roam-secrets`（`roam.secrets`）、`roam-todos`（`roam.todos`）、`roam-websearch`（`roam.websearch`）。
+插件目录与插件名对应：`roam-quota`（`roam.quota`）、`roam-secrets`（`roam.secrets`）、`roam-todos`（`roam.todos`）、`roam-websearch`（`roam.websearch`）、`roam-autoname`（`roam.autoname`）。
 
 从 GitHub 安装单个插件时，先把仓库 clone 到本地，再像上面那样安装所需的 `<插件目录>`（Pi Roam 的 git 源按整个仓库安装）。如果已经安装了整个仓库源，但只想启用其中一部分，可以在 Plugins 页面单独关闭，或运行 `pi-roam plugin off <插件名…>`（例如 `pi-roam plugin off roam.quota roam.todos`）。
 
