@@ -39,6 +39,10 @@ it("rewrites HTML asset URLs, the embed parent and the CSP for Pi Roam framing",
 		"default-src 'self'; frame-ancestors 'self'; style-src 'self' 'unsafe-inline'",
 	);
 	assert.equal(
+		rewriteCsp("sandbox allow-scripts allow-modals; frame-ancestors 'none'"),
+		"sandbox allow-scripts allow-modals allow-same-origin; frame-ancestors 'self'",
+	);
+	assert.equal(
 		rewriteCss('a{background:url(/bg.png)} @import "/a.css";', "/p"),
 		'a{background:url(/p/bg.png)} @import "/p/a.css";',
 	);
@@ -104,6 +108,26 @@ async function startUpstream(): Promise<void> {
 			if (url === "/api/artifacts") {
 				res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
 				res.end(JSON.stringify({ project: "proj", artifacts: [] }));
+				return;
+			}
+			if (url === "/api/artifacts/artboard/test") {
+				res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+				res.end(
+					JSON.stringify({
+						contentBase: "/c/token123/artboard/test/",
+						boardPort: 27329,
+						boardPath: "/c/artboard/test/",
+						link: `http://localhost:${upstreamPort}/document/abc`,
+					}),
+				);
+				return;
+			}
+			if (url.startsWith("/c/token123/")) {
+				res.writeHead(200, {
+					"content-type": "text/javascript; charset=utf-8",
+					"access-control-allow-origin": "*",
+				});
+				res.end("console.log('runtime');");
 				return;
 			}
 			if (url === "/api/echo") {
@@ -245,11 +269,31 @@ it("proxies static assets, CSS and API requests to Artideck", async () => {
 	};
 	assert.equal(answer.method, "POST");
 	assert.equal(answer.body, JSON.stringify({ hello: "world" }));
-	assert.equal(answer.origin, `http://localhost:${upstreamPort}`);
+	assert.equal(answer.origin, PROXY_PREFIX);
+	const echoRequest = seen.find((entry) => entry.method === "POST" && entry.url === "/api/echo");
+	assert.equal(echoRequest?.headers.origin, `http://localhost:${upstreamPort}`);
 	assert.equal(answer.host, `localhost:${upstreamPort}`);
 
 	const unauthorized = await fetch(`http://127.0.0.1:${t.port}/api/artifacts`);
 	assert.equal(unauthorized.status, 401);
+
+	// Sandboxed artifact iframes request cross-site without cookies; content-token paths answer inline.
+	const runtime = await fetch(`http://127.0.0.1:${t.port}/x/roam.artideck/proxy/c/token123/runtime/runtime.js`);
+	assert.equal(runtime.status, 200);
+	assert.equal(runtime.headers.get("content-disposition"), "inline");
+	assert.equal(await runtime.text(), "console.log('runtime');");
+	const rootRuntime = await fetch(`http://127.0.0.1:${t.port}/c/token123/runtime/runtime.js`);
+	assert.equal(rootRuntime.status, 200);
+	assert.equal(rootRuntime.headers.get("content-disposition"), "inline");
+
+	const board = await fetch(`http://127.0.0.1:${t.port}/api/artifacts/artboard/test`, {
+		headers: auth(),
+	});
+	assert.equal(board.status, 200);
+	assert.deepEqual(await board.json(), {
+		contentBase: "/c/token123/artboard/test/",
+		link: `${PROXY_PREFIX}/document/abc`,
+	});
 
 	const redirect = await fetch(`http://127.0.0.1:${t.port}/document/test`, {
 		headers: auth(),

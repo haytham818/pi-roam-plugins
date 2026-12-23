@@ -131,6 +131,50 @@ const OFFLINE_HTML = `<!doctype html>
 const SHIM_JS = `(function () {
   if (window.__roamArtideckShim) return;
   window.__roamArtideckShim = true;
+  // Pi Roam's HTTP baseline refuses cross-site byte responses; sandboxed artifact iframes with an opaque origin
+  // request their runtime scripts and assets as cross-site, so keep them same-origin (still sandboxed).
+  function withSameOrigin(value) {
+    if (typeof value !== "string") return value;
+    if (/\\ballow-same-origin\\b/.test(value)) return value;
+    return value.length === 0 ? "allow-same-origin" : value + " allow-same-origin";
+  }
+  var setAttribute = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (name, value) {
+    if (String(name).toLowerCase() === "sandbox") value = withSameOrigin(String(value));
+    return setAttribute.call(this, name, value);
+  };
+  try {
+    var sandboxDescriptor = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "sandbox");
+    if (sandboxDescriptor && sandboxDescriptor.get && sandboxDescriptor.set) {
+      Object.defineProperty(HTMLIFrameElement.prototype, "sandbox", {
+        configurable: sandboxDescriptor.configurable,
+        enumerable: sandboxDescriptor.enumerable,
+        get: sandboxDescriptor.get,
+        set: function (value) {
+          sandboxDescriptor.set.call(this, withSameOrigin(String(value)));
+        },
+      });
+    }
+  } catch (error) {}
+  if (window.MutationObserver) {
+    var observer = new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        var added = records[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var node = added[j];
+          if (!node || node.nodeType !== 1) continue;
+          if (node.tagName === "IFRAME" && node.getAttribute("sandbox") !== null) {
+            setAttribute.call(node, "sandbox", node.getAttribute("sandbox"));
+          }
+          var frames = node.querySelectorAll ? node.querySelectorAll("iframe[sandbox]") : [];
+          for (var k = 0; k < frames.length; k++) {
+            setAttribute.call(frames[k], "sandbox", frames[k].getAttribute("sandbox"));
+          }
+        }
+      }
+    });
+    observer.observe(document.documentElement || document, { childList: true, subtree: true });
+  }
   function normalizeUrl(url) {
     if (typeof url !== "string") return url;
     try {
@@ -212,6 +256,10 @@ export function rewriteCsp(value: string): string {
 				out.push("frame-ancestors 'self'");
 				found = true;
 			}
+			continue;
+		}
+		if (/^sandbox(?:\s|$)/i.test(directive) && !/\ballow-same-origin\b/i.test(directive)) {
+			out.push(`${directive} allow-same-origin`);
 			continue;
 		}
 		out.push(directive);
@@ -343,6 +391,54 @@ function rewriteLocation(location: string | undefined, upstream: Upstream): stri
 	} catch {
 		return location;
 	}
+}
+
+/** Whether `path` (without its leading slash) is one of Artideck's content-token paths, which are public
+ * capability URLs so sandboxed artifact iframes can load their runtime and assets without cookies. */
+function isPublicContent(path: string): boolean {
+	if (!path.startsWith("c/")) return false;
+	const rest = path.slice(2);
+	const slash = rest.indexOf("/");
+	if (slash <= 0) return false;
+	const token = rest.slice(0, slash);
+	if (!/^[A-Za-z0-9_-]+$/.test(token)) return false;
+	const lower = rest.toLowerCase();
+	return !(lower.includes("..") || lower.includes("%2e") || lower.includes("%2f") || lower.includes("%5c"));
+}
+
+/** The absolute loopback origins Artideck prints for its own main server. */
+function loopbackOrigins(upstream: Upstream): string[] {
+	const hosts = new Set([upstream.host, upstream.urlHost, "localhost", "127.0.0.1", "::1"]);
+	const origins: string[] = [];
+	for (const host of hosts) {
+		for (const scheme of ["http", "https"]) {
+			origins.push(`${scheme}://${hostForUrl(host)}:${upstream.port}`);
+		}
+	}
+	return origins.sort((a, b) => b.length - a.length);
+}
+
+/** Rewrites absolute loopback URLs in text to the proxy prefix, so links and assets stay on Pi Roam's origin. */
+function rewriteLoopback(text: string, upstream: Upstream, prefix: string): string {
+	let out = text;
+	for (const origin of loopbackOrigins(upstream)) out = out.replaceAll(origin, prefix);
+	return out;
+}
+
+/** Rewrites JSON values: strips the board server's loopback port/path so Artideck falls back to the proxied content
+ * base, and rewrites absolute loopback URLs to the proxy prefix. */
+function rewriteJson(value: unknown, upstream: Upstream, prefix: string): unknown {
+	if (typeof value === "string") return rewriteLoopback(value, upstream, prefix);
+	if (Array.isArray(value)) return value.map((item) => rewriteJson(item, upstream, prefix));
+	if (value !== null && typeof value === "object") {
+		const out: Record<string, unknown> = {};
+		for (const [key, item] of Object.entries(value)) {
+			if (key === "boardPort" || key === "boardPath") continue;
+			out[key] = rewriteJson(item, upstream, prefix);
+		}
+		return out;
+	}
+	return value;
 }
 
 /** The token of a `Cookie` header's named cookie, decoded, or undefined. */
@@ -480,10 +576,15 @@ async function proxyRequest(
 		};
 	}
 	if (type.includes("text/css") && status >= 200 && status < 300) {
-		const text = rewriteCss(upstreamResponse.body.toString("utf8"), PROXY_PREFIX);
+		const text = rewriteLoopback(
+			rewriteCss(upstreamResponse.body.toString("utf8"), PROXY_PREFIX),
+			upstream,
+			PROXY_PREFIX,
+		);
 		const out = Buffer.from(text, "utf8");
 		return {
 			kind: "bytes",
+			inline: true,
 			mime: contentType,
 			size: out.length,
 			ranges: true,
@@ -491,11 +592,30 @@ async function proxyRequest(
 			read: async (offset, length) => out.subarray(offset, offset + length),
 		};
 	}
+	if (type.includes("application/json") && status >= 200 && status < 300) {
+		try {
+			const parsed: unknown = JSON.parse(upstreamResponse.body.toString("utf8"));
+			const rewritten = rewriteJson(parsed, upstream, PROXY_PREFIX);
+			const out = Buffer.from(JSON.stringify(rewritten), "utf8");
+			return {
+				kind: "bytes",
+				inline: true,
+				mime: contentType,
+				size: out.length,
+				ranges: true,
+				headers: responseHeaders,
+				read: async (offset, length) => out.subarray(offset, offset + length),
+			};
+		} catch {
+			// fall through to the raw bytes answer below
+		}
+	}
 	if (status >= 200 && status < 300) {
 		if (status === 204 || status === 205) return { kind: "json", status, value: null };
 		const out = upstreamResponse.body;
 		return {
 			kind: "bytes",
+			inline: true,
 			mime: contentType.length > 0 ? contentType : "application/octet-stream",
 			size: out.length,
 			ranges: true,
@@ -613,20 +733,32 @@ export function artideckProxy(runtime: () => ArtideckRuntime): HttpContribution 
 				headers: { "set-cookie": authCookie(token, request.origin), "cache-control": "no-store" },
 			};
 		},
-		[`GET ${PROXY_PREFIX}/*`]: guarded(async (request, ctx) => {
-			const rest = request.params["*"] ?? "";
-			if (rest === "_roam-artideck.js") {
-				const script = Buffer.from(SHIM_JS, "utf8");
-				return {
-					kind: "bytes",
-					mime: "application/javascript; charset=utf-8",
-					size: script.length,
-					headers: { "cache-control": "no-store" },
-					read: async (offset, length) => script.subarray(offset, offset + length),
-				};
-			}
-			return proxyRequest(runtime(), request, ctx, withQuery(request, `/${rest}`));
-		}),
+		[`GET ${PROXY_PREFIX}/*`]: {
+			public: true,
+			handler: async (request, ctx) => {
+				const rest = request.params["*"] ?? "";
+				if (rest === "_roam-artideck.js") {
+					if (!(await authorized(request, ctx, tokens))) {
+						return json(401, { ok: false, error: "roam-artideck: sign in to view Artideck" });
+					}
+					const script = Buffer.from(SHIM_JS, "utf8");
+					return {
+						kind: "bytes",
+						inline: true,
+						mime: "application/javascript; charset=utf-8",
+						size: script.length,
+						headers: { "cache-control": "no-store" },
+						read: async (offset, length) => script.subarray(offset, offset + length),
+					};
+				}
+				// Artideck's sandboxed artifact iframes have an opaque origin, so their runtime scripts and content
+				// requests carry no cookie; /c/<contentToken>/... is already an unguessable capability URL.
+				if (!rest.startsWith("c/") && !(await authorized(request, ctx, tokens))) {
+					return json(401, { ok: false, error: "roam-artideck: sign in to view Artideck" });
+				}
+				return proxyRequest(runtime(), request, ctx, withQuery(request, `/${rest}`));
+			},
+		},
 		"GET /embed/:type/:id": guarded((request, ctx) =>
 			proxyRequest(runtime(), request, ctx, withQuery(request, request.path)),
 		),
@@ -638,7 +770,15 @@ export function artideckProxy(runtime: () => ArtideckRuntime): HttpContribution 
 		"PUT /api/*": api,
 		"PATCH /api/*": api,
 		"DELETE /api/*": api,
-		"GET /c/*": api,
+		"GET /c/*": {
+			public: true,
+			handler: (request, ctx) => {
+				if (!isPublicContent(request.path.slice(1))) {
+					return Promise.resolve(json(404, { ok: false, error: "roam-artideck: not found" }));
+				}
+				return proxyRequest(runtime(), request, ctx, withQuery(request, request.path));
+			},
+		},
 		"GET /_ryugi/*": api,
 	};
 	for (const type of [
