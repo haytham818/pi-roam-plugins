@@ -38,6 +38,7 @@ import {
 	installIntegration,
 	publishConnection,
 } from "./artideck-cli.ts";
+import { artideckProxy } from "./artideck-proxy.ts";
 import {
 	ArtideckSession,
 	ArtideckSettingsKind,
@@ -340,6 +341,14 @@ export default defineFacet((host) => {
 		},
 		{ admit: admitOwner, untraced: true },
 	);
+
+	contribute(host, roamArtideckPlugin.id("proxy"), (self) => {
+		const runtime = self.registry(ServerRuntime);
+		self.contribute(
+			Http,
+			artideckProxy(() => runtime.value),
+		);
+	});
 
 	contribute(host, roamArtideckPlugin.id("bridge"), (self) => {
 		const runtime = self.registry(ServerRuntime);

@@ -158,7 +158,7 @@ async function adeckVersion(file: string, runtime: ArtideckRuntime, signal?: Abo
 }
 
 /** Where Artideck keeps its server home (the hub store): candidates in the CLI's lookup order. */
-function artideckServerHomes(runtime: ArtideckRuntime): string[] {
+export function artideckServerHomes(runtime: ArtideckRuntime): string[] {
 	const homes: string[] = [];
 	const explicit = process.env.RYUGI_SERVER_HOME;
 	if (explicit !== undefined && explicit.length > 0) homes.push(explicit);
