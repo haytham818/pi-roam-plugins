@@ -131,6 +131,24 @@ const OFFLINE_HTML = `<!doctype html>
 const SHIM_JS = `(function () {
   if (window.__roamArtideckShim) return;
   window.__roamArtideckShim = true;
+  function normalizeUrl(url) {
+    if (typeof url !== "string") return url;
+    try {
+      var parsed = new URL(url, window.location.href);
+      if (parsed.origin === window.location.origin && parsed.pathname === "/" && !parsed.search && !parsed.hash) {
+        return "/index.html";
+      }
+    } catch (error) {}
+    return url;
+  }
+  var pushState = window.history.pushState;
+  window.history.pushState = function (state, title, url) {
+    return pushState.call(this, state, title, normalizeUrl(url));
+  };
+  var replaceState = window.history.replaceState;
+  window.history.replaceState = function (state, title, url) {
+    return replaceState.call(this, state, title, normalizeUrl(url));
+  };
   window.addEventListener(
     "click",
     function (event) {
@@ -138,18 +156,8 @@ const SHIM_JS = `(function () {
       var node = event.target;
       var anchor = node && node.closest ? node.closest("a[href]") : null;
       if (!anchor) return;
-      var href = anchor.getAttribute("href") || "";
-      try {
-        var url = new URL(href, window.location.href);
-        if (
-          url.origin === window.location.origin &&
-          (url.pathname === "/" || url.pathname === "/index.html") &&
-          !url.search &&
-          !url.hash
-        ) {
-          event.preventDefault();
-        }
-      } catch (error) {}
+      var href = anchor.getAttribute("href");
+      if (href === "/" || href === "") anchor.setAttribute("href", "/index.html");
     },
     true,
   );
@@ -621,6 +629,9 @@ export function artideckProxy(runtime: () => ArtideckRuntime): HttpContribution 
 		}),
 		"GET /embed/:type/:id": guarded((request, ctx) =>
 			proxyRequest(runtime(), request, ctx, withQuery(request, request.path)),
+		),
+		"GET /index.html": guarded((request, ctx) =>
+			proxyRequest(runtime(), request, ctx, withQuery(request, "/index.html")),
 		),
 		"GET /api/*": api,
 		"POST /api/*": api,

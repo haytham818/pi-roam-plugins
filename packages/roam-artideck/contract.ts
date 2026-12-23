@@ -24,6 +24,9 @@ export { messages } from "./messages.ts";
 /** Where Artideck's local library listens when no artifact told us another origin. */
 export const DEFAULT_LIBRARY_URL = "http://localhost:27319";
 
+/** The app id of the Artideck library page (the coding rail's entry opens it). */
+export const ArtideckLibraryApp = roamArtideckPlugin.app("library");
+
 /** The most recent artifacts one session keeps in view. */
 export const MAX_RECENT_ARTIFACTS = 12;
 

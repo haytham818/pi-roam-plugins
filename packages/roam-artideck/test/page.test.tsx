@@ -7,6 +7,7 @@ import { allow, constant, BACKGROUND_CONTEXT as context, epochOf } from "@earend
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
 import type { ThingSettingsProps } from "@earendil-works/pi-roam/v1/web";
+import { ArtideckLibraryScreen } from "../artideck-library.tsx";
 import { ArtideckPaneContent } from "../artideck-pane.tsx";
 import { ArtideckHeaderLink } from "../artideck-session-header.tsx";
 import { ArtideckScreen, ArtideckSettings, type InstallState } from "../artideck-settings.tsx";
@@ -197,6 +198,23 @@ it("lists waiting and recent artifacts in the Artideck pane", async () => {
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	assert.equal(document.querySelector("[data-roam-artideck-frame]"), null);
 	await target.screen.findByText("No Artideck artifacts in this session yet.");
+});
+
+it("shows the Artideck library iframe once signed in, and loading or failed states otherwise", async () => {
+	const target = page!;
+	target.render(<ArtideckLibraryScreen auth="loading" />);
+	await target.screen.findByText("Checking Artideck…");
+	assert.equal(document.querySelector("[data-roam-artideck-library-frame]"), null);
+
+	target.render(<ArtideckLibraryScreen auth="failed" />);
+	await target.screen.findByText("Couldn't sign the Artideck panel in. Reload the page or sign in again.");
+	assert.equal(document.querySelector("[data-roam-artideck-library-frame]"), null);
+
+	target.render(<ArtideckLibraryScreen auth="ready" />);
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	const frame = document.querySelector<HTMLIFrameElement>("[data-roam-artideck-library-frame]");
+	assert.ok(frame !== null);
+	assert.equal(frame.getAttribute("src"), "/index.html");
 });
 
 it("tells non-owners that Artideck settings are owner-only", async () => {

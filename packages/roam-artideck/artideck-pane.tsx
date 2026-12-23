@@ -2,53 +2,15 @@
 // has waiting or checked. The viewer is served through Pi Roam's own origin, so it works from any device that reaches
 // the Pi.
 
-import { SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
 import { ErrorLine, NotAvailable, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useArtideckAuth } from "./artideck-auth.ts";
 import { artideckEmbedPath } from "./artideck-session-header.tsx";
 import { type ArtideckArtifact, ArtideckSession, type ArtideckWaiting } from "./contract.ts";
 import { messages } from "./messages.ts";
 import type { ArtideckPaneSpot } from "./pane.ts";
-import { roamArtideckPlugin } from "./plugin.ts";
 import styles from "./roam-artideck.module.css";
-
-/** The route the page calls with its bearer sign-in to set the cookie native iframe requests carry. */
-const AUTH_PATH = roamArtideckPlugin.route("auth");
-
-/** Whether the panel's iframe can authenticate: loading, ready once the cookie is set, or failed. */
-function useArtideckAuth(enabled: boolean): "loading" | "ready" | "failed" {
-	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-	useEffect(() => {
-		if (!enabled) return;
-		let cancelled = false;
-		let token: string | null = null;
-		try {
-			token = localStorage.getItem(SIGN_IN_STORAGE);
-		} catch {
-			token = null;
-		}
-		if (token === null) {
-			setState("failed");
-			return;
-		}
-		void fetch(AUTH_PATH, {
-			method: "POST",
-			headers: { authorization: `Bearer ${token}` },
-			credentials: "same-origin",
-		})
-			.then((response) => {
-				if (!cancelled) setState(response.ok ? "ready" : "failed");
-			})
-			.catch(() => {
-				if (!cancelled) setState("failed");
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [enabled]);
-	return state;
-}
 
 /** What the pane reads of the session's Artideck activity. */
 const READ = ["waiting", "artifacts"] as const;

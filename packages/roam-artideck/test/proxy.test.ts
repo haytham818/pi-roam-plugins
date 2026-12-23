@@ -69,6 +69,16 @@ async function startUpstream(): Promise<void> {
 		req.on("end", () => {
 			const url = req.url ?? "/";
 			seen.push({ method: req.method ?? "GET", url, body, headers: req.headers });
+			if (url === "/index.html" || url === "/") {
+				res.writeHead(200, {
+					"content-type": "text/html; charset=utf-8",
+					"content-security-policy": "default-src 'self'; frame-ancestors 'none'",
+				});
+				res.end(
+					`<!doctype html><html><head><script type="module" src="/index.js"></script></head><body>Library</body></html>`,
+				);
+				return;
+			}
 			if (url.startsWith("/embed/document/test")) {
 				res.writeHead(200, {
 					"content-type": "text/html; charset=utf-8",
@@ -174,6 +184,14 @@ it("serves an Artideck embed page through Pi Roam with its assets and CSP rewrit
 	const csp = response.headers.get("content-security-policy") ?? "";
 	assert.match(csp, /frame-ancestors 'self'/);
 	assert.ok(!csp.includes("frame-ancestors 'none'"));
+
+	const library = await fetch(`http://127.0.0.1:${t.port}/index.html`, {
+		headers: auth({ accept: "text/html" }),
+	});
+	assert.equal(library.status, 200);
+	const libraryHtml = await library.text();
+	assert.ok(libraryHtml.includes('src="/x/roam.artideck/proxy/index.js"'), libraryHtml);
+	assert.ok(libraryHtml.includes("/x/roam.artideck/proxy/_roam-artideck.js"), libraryHtml);
 });
 
 it("sets the proxy cookie from a bearer sign-in and accepts it on iframe loads", async () => {
