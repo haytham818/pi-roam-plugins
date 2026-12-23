@@ -7,7 +7,8 @@ Connect Pi Roam with [Artideck](https://github.com/Innei/artideck): agents draw 
 - **Session identity for Artideck**: the agent's `bash` commands that mention `adeck`, `artideck` or `ryugi` run with `ARTIDECK_CHAT_ID` (the session) and `ARTIDECK_TURN_ID` exported, so Artideck ties the artifacts they start to this Pi Roam session. Other commands are unchanged.
 - **A prompt section** telling the agent Artideck is available, how to start and check an artifact with `adeck`, and that comments, picks and answers arrive as messages.
 - **The Pi Roam integration for Artideck**: `adeck integration add` installs a small integration folder whose command posts Artideck events to this Pi. `feedback` is delivered to the session's agent as a message from `Artideck` (`followUp`, so a busy agent is not interrupted); `waiting` and `settled` keep what waits for the person in view; `checked` adds the checked artifact's link to the session. If Pi Roam is unreachable the command exits `75`, so Artideck retries later.
-- **Session UI**: a session header link shows the waiting count (opening the Artideck library) or the latest checked artifact; an **Artideck** pane in the session area lists waiting and recent artifacts with links.
+- **Artideck panel in the side pane**: the header item opens the embedded Artideck viewer in the session's side area (`ArtideckPane`), with a tab per waiting or checked artifact. The viewer is served through Pi Roam's own origin (the plugin's reverse proxy), so it works from any device that can reach the Pi, instead of a `localhost` link that only works on the Pi's computer.
+- **Same-origin proxy**: Artideck's viewer expects root-relative assets, API calls and WebSocket; the plugin proxies `/embed/...`, the artifact page paths, `/api/*`, `/c/*`, `/_ryugi/*` and `/ws/*` on Pi Roam's origin, rewrites the viewer HTML and CSS to load its assets from `/x/roam.artideck/proxy/`, and rewrites Artideck's CSP `frame-ancestors` so Pi Roam may frame it. Native iframe requests authenticate with a short-lived HttpOnly cookie minted from the person's Pi sign-in token; WebSocket upgrades check the same cookie.
 - **Settings**: the owner sees whether `adeck` is on `PATH` and whether the Pi Roam integration is installed, gets the install command when `adeck` is missing, and can install or reinstall the integration there.
 
 ## Setup
@@ -28,7 +29,8 @@ Connect Pi Roam with [Artideck](https://github.com/Innei/artideck): agents draw 
 
 - `plugin.json` declares `roam.artideck`; `server.ts` serves the per-session state, the owner settings board and the integration route.
 - `worker.ts` contributes the prompt section and the `beforeTool` hook on `bash`/`powershell`.
-- `web.tsx` adds the session header item, the Artideck pane and the Artideck Settings part.
+- `web.tsx` adds the session header item, the embedded Artideck panel and the Artideck Settings part.
+- `artideck-proxy.ts` serves the embedded Artideck viewer, assets, API and WebSocket through Pi Roam's origin, with HTML/CSS/CSP rewriting and cookie authentication from the person's Pi sign-in.
 - `integration-template.ts` holds the integration manifest and command installed into Artideck; `artideck-cli.ts` finds `adeck`, reads its version, checks the integration and runs `adeck integration add`.
 - Per-session waiting and recent artifacts live in a persisted keyed document (`SessionDoc`) and are read through `ArtideckSession`; a person let in on the session's agent reads them.
 

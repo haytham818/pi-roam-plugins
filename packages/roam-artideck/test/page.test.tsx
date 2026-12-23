@@ -56,6 +56,11 @@ function artifactOf(overrides: Partial<ArtideckArtifact> = {}): ArtideckArtifact
 	};
 }
 
+function linkPath(element: HTMLAnchorElement | HTMLIFrameElement): string {
+	const url = new URL(element.getAttribute("href") ?? element.getAttribute("src") ?? "", document.baseURI);
+	return `${url.pathname}${url.search}`;
+}
+
 it("shows the install hint and disables install when the CLI is missing", async () => {
 	const target = page!;
 	const status = statusOf({ cli: { found: false, path: "", version: "" } });
@@ -136,32 +141,26 @@ it("offers no install control when the settings part is read only", async () => 
 	);
 	await target.screen.findByText("Installed: 0.1.0");
 	assert.equal(document.querySelector("[data-roam-artideck-install]"), null);
-	const link = document.querySelector<HTMLAnchorElement>("[data-roam-artideck-open]");
-	assert.ok(link !== null);
-	assert.equal(link.href, "http://localhost:27319/");
 });
 
 it("draws the session header's waiting link and its latest artifact link", async () => {
 	const target = page!;
 	const waiting = [waitingOf(), waitingOf({ artifact: "document/plan", title: "Plan" })];
-	target.render(
-		<ArtideckHeaderLink artifacts={[artifactOf()]} libraryUrl="http://localhost:27319" waiting={waiting} />,
-	);
+	target.render(<ArtideckHeaderLink artifacts={[artifactOf()]} waiting={waiting} />);
 	await target.screen.findByText("Artideck: 2 waiting for your answer");
 	const link = document.querySelector<HTMLAnchorElement>('[data-roam-artideck-header="waiting"]');
 	assert.ok(link !== null);
 	assert.equal(link.textContent, "Artideck: 2 waiting for your answer");
-	assert.equal(link.href, "http://localhost:27319/");
-	assert.equal(link.target, "_blank");
+	assert.equal(linkPath(link), "/embed/document/design-notes?panel");
 
-	target.render(<ArtideckHeaderLink artifacts={[artifactOf()]} libraryUrl="" waiting={[]} />);
+	target.render(<ArtideckHeaderLink artifacts={[artifactOf()]} waiting={[]} />);
 	await target.screen.findByText("Artideck: Design notes");
 	const latest = document.querySelector<HTMLAnchorElement>('[data-roam-artideck-header="checked"]');
 	assert.ok(latest !== null);
 	assert.equal(latest.textContent, "Artideck: Design notes");
-	assert.equal(latest.href, "http://localhost:27319/document/AbCdEfGhIjKlMnOpQrStU");
+	assert.equal(linkPath(latest), "/embed/document/AbCdEfGhIjKlMnOpQrStU?panel");
 
-	target.render(<ArtideckHeaderLink artifacts={[]} libraryUrl="" waiting={[]} />);
+	target.render(<ArtideckHeaderLink artifacts={[]} waiting={[]} />);
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	assert.equal(document.querySelector("[data-roam-artideck-header]"), null);
 });
@@ -179,21 +178,24 @@ it("lists waiting and recent artifacts in the Artideck pane", async () => {
 					url: "http://localhost:27319/slides/AbCdEfGhIjKlMnOpQrStV",
 				}),
 			]}
-			libraryUrl=""
 			waiting={[waitingOf()]}
 		/>,
 	);
 	await target.screen.findByText("Design notes · 2");
-	const link = document.querySelector<HTMLAnchorElement>('[data-roam-artideck-artifact="document/design-notes"] a');
-	assert.ok(link !== null);
-	assert.equal(link.href, "http://localhost:27319/document/AbCdEfGhIjKlMnOpQrStU");
-	const library = document.querySelector<HTMLAnchorElement>("[data-roam-artideck-library]");
-	assert.ok(library !== null);
-	assert.equal(library.href, "http://localhost:27319/");
-
-	target.render(<ArtideckPaneContent artifacts={[]} libraryUrl="" waiting={[]} />);
+	const frame = document.querySelector<HTMLIFrameElement>('[data-roam-artideck-frame="document/design-notes"]');
+	assert.ok(frame !== null);
+	assert.equal(linkPath(frame), "/embed/document/AbCdEfGhIjKlMnOpQrStU?panel");
+	const slidesTab = document.querySelector<HTMLButtonElement>('[data-roam-artideck-tab="slides/launch"]');
+	assert.ok(slidesTab !== null);
+	await target.user.click(slidesTab);
 	await new Promise((resolve) => setTimeout(resolve, 50));
-	assert.ok(document.querySelector("[data-roam-artideck-artifact]") === null);
+	const slidesFrame = document.querySelector<HTMLIFrameElement>('[data-roam-artideck-frame="slides/launch"]');
+	assert.ok(slidesFrame !== null);
+	assert.equal(linkPath(slidesFrame), "/embed/slides/AbCdEfGhIjKlMnOpQrStV?panel");
+
+	target.render(<ArtideckPaneContent artifacts={[]} waiting={[]} />);
+	await new Promise((resolve) => setTimeout(resolve, 50));
+	assert.equal(document.querySelector("[data-roam-artideck-frame]"), null);
 	await target.screen.findByText("No Artideck artifacts in this session yet.");
 });
 

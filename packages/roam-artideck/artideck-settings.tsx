@@ -90,9 +90,6 @@ export function ArtideckScreen({
 						</Stack>
 					) : null}
 					{installState.kind === "failed" ? <ErrorLine text={installState.error} /> : null}
-					<a data-roam-artideck-open="" href={status.libraryUrl} rel="noreferrer" target="_blank">
-						{t("openLibrary")}
-					</a>
 				</>
 			)}
 		</Stack>

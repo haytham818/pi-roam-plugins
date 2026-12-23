@@ -32,12 +32,66 @@
 .pane {
 	display: flex;
 	flex-direction: column;
-	gap: var(--semantic-dimension-space-gap-medium);
-	padding: var(--semantic-dimension-space-padding-medium);
-	overflow-y: auto;
+	block-size: 100%;
+	min-block-size: 0;
+	overflow: hidden;
 	font: var(--semantic-typography-ui-secondary);
-	-webkit-user-select: text;
-	user-select: text;
+}
+
+.tabs {
+	display: flex;
+	flex: none;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	overflow-x: auto;
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+.tab {
+	flex: none;
+	max-inline-size: 16rem;
+	padding: var(--semantic-dimension-space-padding-xx-small) var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	background: none;
+	border: var(--semantic-dimension-border-width-default) solid transparent;
+	border-radius: var(--semantic-dimension-radius-medium);
+	cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+	color: var(--semantic-color-text-primary);
+	background-color: var(--semantic-color-background-surface);
+	border-color: var(--semantic-color-border-secondary);
+}
+
+.tab[data-roam-artideck-tab-waiting] {
+	color: var(--semantic-color-text-primary);
+}
+
+.tab:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.frame {
+	flex: 1 1 auto;
+	display: block;
+	min-block-size: 0;
+	inline-size: 100%;
+	border: 0;
+	background: transparent;
+}
+
+.empty {
+	display: grid;
+	flex: 1 1 auto;
+	padding: var(--semantic-dimension-space-padding-medium);
+	place-items: center;
+	text-align: center;
 }
 
 .paneHead {

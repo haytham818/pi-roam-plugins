@@ -15,8 +15,10 @@ const ARTIDECK_TEXT =
 	"are installed, follow the `artifacts` skill's format rules. Start with `adeck start --background " +
 	"--project-dir <folder> --artifact <type>/<id> --purpose <purpose> --discipline <discipline>`; write the native " +
 	"files it names, then run `adeck check --artifact <type>/<id>`. Give the person the Open link it prints. " +
-	"Comments, picks and answers arrive here as messages from Artideck. Commands that mention adeck automatically " +
-	"carry this session's Artideck identity. If `adeck` is not installed, tell the person to install it for Pi Roam: " +
+	"The link it prints works only on this computer; on another device the person opens the artifact in Pi Roam's " +
+	"Artideck panel beside the session (the Artideck item in the session header). Comments, picks and answers arrive " +
+	"here as messages from Artideck. Commands that mention adeck automatically carry this session's Artideck identity. " +
+	"If `adeck` is not installed, tell the person to install it for Pi Roam: " +
 	"`npx artideck install --mode artifacts --harness agents --yes`, then install the Pi Roam integration in Pi " +
 	"Settings under Artideck.";
 
