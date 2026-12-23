@@ -506,6 +506,11 @@ async function proxyRequest(
 	return { kind: "error", status, message: text.length > 0 ? text.slice(0, 400) : undefined };
 }
 
+/** The `Origin` header Artideck's WebSocket checks: its listener's loopback host, not its printed `localhost` name. */
+export function socketUpstreamOrigin(upstream: { readonly host: string; readonly port: number }): string {
+	return `http://${hostForUrl(upstream.host)}:${upstream.port}`;
+}
+
 /** Proxies one WebSocket connection to Artideck's `/ws` endpoints. */
 function proxySocket(runtime: ArtideckRuntime, socket: WebSocketHandle, request: HttpRequest, ctx: Ctx): void {
 	const upstream = readUpstream(runtime);
@@ -513,8 +518,7 @@ function proxySocket(runtime: ArtideckRuntime, socket: WebSocketHandle, request:
 		socket.close(1011, "Artideck server is not running");
 		return;
 	}
-	const upstreamHost = `${hostForUrl(upstream.urlHost)}:${upstream.port}`;
-	const upstreamOrigin = `http://${upstreamHost}`;
+	const upstreamOrigin = socketUpstreamOrigin(upstream);
 	const search = request.query.toString();
 	const path = `${request.path}${search.length > 0 ? `?${search}` : ""}`;
 	const upstreamWs = new WebSocket(`ws://${hostForUrl(upstream.host)}:${upstream.port}${path}`, {

@@ -16,7 +16,7 @@ import {
 	type TestServer,
 	testServer,
 } from "@earendil-works/pi-roam/v1/testing";
-import { PROXY_PREFIX, rewriteCsp, rewriteCss, rewriteHtml } from "../artideck-proxy.ts";
+import { PROXY_PREFIX, rewriteCsp, rewriteCss, rewriteHtml, socketUpstreamOrigin } from "../artideck-proxy.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -42,6 +42,8 @@ it("rewrites HTML asset URLs, the embed parent and the CSP for Pi Roam framing",
 		rewriteCss('a{background:url(/bg.png)} @import "/a.css";', "/p"),
 		'a{background:url(/p/bg.png)} @import "/p/a.css";',
 	);
+	// Artideck's WebSocket refuses an Origin naming localhost; it wants its listener's loopback host.
+	assert.equal(socketUpstreamOrigin({ host: "127.0.0.1", port: 27319 }), "http://127.0.0.1:27319");
 });
 
 let t: TestServer;
