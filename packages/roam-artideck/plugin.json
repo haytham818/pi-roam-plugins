@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "roam.artideck",
+	"version": "0.1.0",
+	"title": "Roam Artideck",
+	"description": "Connect Pi Roam conversations with Artideck: agents make artboards, documents and other artifacts with the adeck CLI, comments and answers come back to the session that made them, and waiting artifacts show in the session.",
+	"requires": ["pi.sessions", "pi.transcript", "pi.things"]
+}
