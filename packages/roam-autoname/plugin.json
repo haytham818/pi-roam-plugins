@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "roam.autoname",
+	"version": "0.1.0",
+	"title": "Roam Auto Name",
+	"description": "自动为对话命名：用户发送第一条消息时用配置的模型生成标题，也可以在对话右键菜单中手动触发“自动重命名”。",
+	"requires": ["pi.providers", "pi.sessions", "pi.coding"]
+}
