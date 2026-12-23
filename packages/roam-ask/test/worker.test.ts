@@ -1,0 +1,268 @@
+// The ask tool on a real session worker with the test model: one call asks several questions at once (a written
+// answer, one option, several options, and the person's own answer), parks the tool call until the owner answers in
+// the Inbox, and returns `{ answers }` to the model; an answer that does not fit is refused; a decline or a timeout
+// fails the call without answers. A test model provider scripts the calls.
+
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+	type Ctx,
+	BACKGROUND_CONTEXT as context,
+	type FolderPath,
+	idOf,
+	type PiRoamPrincipal,
+	Request,
+	type RequestId,
+	RequestInbox,
+	type SessionId,
+	sessionOf,
+	ThingsList,
+	until,
+	uuidv7,
+	type WorkspaceId,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	callAnswer,
+	ids,
+	owner as machineOwner,
+	type PagePerson,
+	TEST_MODEL_PROVIDER,
+	type TestServer,
+	testModelProvider,
+	testServer,
+	within,
+} from "@earendil-works/pi-roam/v1/testing";
+import type { ConversationView, EntryRecord } from "@earendil-works/pi-roam/v1/web";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+
+let t: TestServer;
+let folder: FolderPath;
+let owner: PagePerson;
+let home: WorkspaceId;
+
+beforeEach(async () => {
+	folder = ids.folder(await mkdtemp(join(tmpdir(), "roam-ask-e2e-")));
+	t = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
+	owner = await machineOwner(t, context);
+	home = await asServer(async (ctx) => {
+		const things = await ctx.get(Things, {});
+		const by = { kind: "person", person: owner.person } as const;
+		const pi = await things.pi({}, ctx);
+		const { workspace } = await makeWorkspace(
+			things,
+			Project,
+			{ workspace: pi, name: "Home", input: { folder }, by },
+			ctx,
+		);
+		return workspace;
+	});
+});
+
+afterEach(async () => {
+	await t?.close(context);
+	await rm(folder, { recursive: true, force: true });
+});
+
+it("asks several questions at once and returns choices, multi-select and written answers", async () => {
+	const code = `return await tools.roam__ask__question__ask({
+		questions: [
+			{ id: "topics", prompt: "Which topics?", kind: "multi", options: ["A", "B", "C"] },
+			{ id: "pick", prompt: "Pick one", kind: "choice", options: ["X", "Y"], allowOther: true },
+			{ id: "note", prompt: "Anything else?", kind: "text", required: false },
+		],
+		why: "To tune the answer",
+	});`;
+	const session = await sessionCalling([code]);
+	const answering = send(session);
+	const request = await asked();
+	// An answer that does not fit is refused: a repeated option, two options for a single choice, a missing required
+	// answer (one answer is missing) and the optional note left out would be the last.
+	await as(owner, async (ctx) => {
+		const held = await ctx.get(Request, { request });
+		try {
+			await assert.rejects(
+				() =>
+					held.answer!(
+						{
+							answer: {
+								answers: [
+									{ id: "topics", choices: ["A", "A"] },
+									{ id: "pick", choices: ["X", "Y"] },
+								],
+							},
+						},
+						ctx,
+					),
+				/roam-ask/,
+			);
+		} finally {
+			held.release();
+		}
+	});
+	await as(owner, async (ctx) => {
+		const held = await ctx.get(Request, { request });
+		try {
+			await held.answer!(
+				{
+					answer: {
+						answers: [
+							{ id: "topics", choices: ["A", "C"] },
+							{ id: "pick", text: "Zed" },
+							{ id: "note", text: "Be brief" },
+						],
+					},
+				},
+				ctx,
+			);
+		} finally {
+			held.release();
+		}
+	});
+	const view = await answering;
+	const results = toolResults(view);
+	assert.equal(results.length, 1);
+	const result = results[0]!;
+	for (const words of ["topics", "A", "C", "pick", "Zed", "note", "Be brief"]) {
+		assert.ok(result.includes(words), `the tool's result has ${words}: ${result}`);
+	}
+});
+
+it("fails the call when the person declines", async () => {
+	const code = 'return await tools.roam__ask__question__ask({ questions: [{ prompt: "Proceed?" }] });';
+	const session = await sessionCalling([code]);
+	const sending = send(session);
+	const request = await asked();
+	await as(owner, async (ctx) => {
+		const held = await ctx.get(Request, { request });
+		try {
+			await held.decline!({}, ctx);
+		} finally {
+			held.release();
+		}
+	});
+	const view = await sending;
+	assert.match(toolResults(view).at(-1) ?? "", /declined to answer/);
+});
+
+it("closes the questions and fails the call after its timeout (slow)", async () => {
+	// Waits out the product's minimum timeout (5 s).
+	const code =
+		'return await tools.roam__ask__question__ask({ questions: [{ prompt: "Still there?" }], timeoutSeconds: 5 });';
+	const session = await sessionCalling([code]);
+	const sending = send(session);
+	await asked();
+	const view = await sending;
+	assert.match(toolResults(view).at(-1) ?? "", /timed out after 5 seconds/);
+	await as(owner, async (ctx) => {
+		const inbox = await ctx.get(RequestInbox, {});
+		assert.equal(await inbox.count({}, ctx), 0, "the request is closed when the wait times out");
+	});
+});
+
+/** A session in Home whose model calls codemode with each script and then answers "Done.". */
+async function sessionCalling(codes: readonly string[]): Promise<SessionId> {
+	const provider = await testModelProvider(
+		t,
+		{
+			workspace: home,
+			by: owner,
+			script: [...codes.map((code) => callAnswer("codemode", { code })), "Done."],
+		},
+		context,
+	);
+	const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+	return asServer(async (ctx) => {
+		const things = await ctx.get(Things, {});
+		const by = { kind: "person", person: owner.person } as const;
+		const made = await makeWorkspace(
+			things,
+			SessionWorkspace,
+			{ workspace: home, name: "Ask", input: { model }, by },
+			ctx,
+		);
+		return sessionOf(made.workspace);
+	});
+}
+
+/** Sends the owner's input to `session` and waits for the agent's answer. */
+async function send(session: SessionId): Promise<ConversationView> {
+	await as(owner, async (ctx) => {
+		const feed = await mainOf(session, ctx);
+		await withTicks(feed, "send")!.submit({ parts: ["Go."], whenBusy: "steer", requestId: uuidv7() }, ctx);
+	});
+	return as(owner, async (ctx) => {
+		const read = withTicks(await mainOf(session, ctx), "read")!;
+		return (await until(
+			read.view,
+			(view) => answered(view as ConversationView | null),
+			within("the answer", ctx),
+		)) as ConversationView;
+	});
+}
+
+/** `session`'s main conversation, as the caller of `ctx` holds it. */
+async function mainOf(session: SessionId, ctx: Ctx<PiRoamPrincipal>) {
+	const things = await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });
+	const [row] = (await until(things.list, (list) => list.rows.length > 0, within("the agent's row", ctx))).rows;
+	const agent = await ctx.get(AgentKind.contract, { workspace: session, thing: idOf(AgentKind, row!)! });
+	const main = (await until(agent.main, (key) => key !== null, within("the main conversation", ctx)))!;
+	return ctx.get(AgentConversation, { session, conversation: main });
+}
+
+/** The open question request the owner may answer: waits for it in their Inbox. */
+function asked(): Promise<RequestId> {
+	return as(owner, async (ctx) => {
+		const inbox = await ctx.get(RequestInbox, {});
+		const watching = await inbox.revision.watch(ctx);
+		try {
+			for (;;) {
+				const revision = inbox.revision.value;
+				const [row] = (await inbox.actionablePage({ limit: 10 }, ctx)).rows;
+				if (row !== undefined) return row.request;
+				await until(inbox.revision, (now) => now !== revision, within("the question request", ctx));
+			}
+		} finally {
+			await watching.stop();
+		}
+	});
+}
+
+/** Whether a conversation's window holds the agent's final answer. */
+function answered(view: ConversationView | null): boolean {
+	return view?.entries.some((entry) => entry.kind === "pi.assistant" && textOf(entry) === "Done.") ?? false;
+}
+
+/** Tool result texts in order. */
+function toolResults(view: ConversationView): string[] {
+	return view.entries
+		.filter((entry) => entry.kind === "pi.tool-result")
+		.map((entry) => {
+			const message = (entry as EntryRecord).model?.[0];
+			if (message?.role !== "toolResult") return "";
+			return message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+		});
+}
+
+/** An answer's text: its message's text parts, joined. */
+function textOf(entry: EntryRecord): string | undefined {
+	const message = entry.model?.[0];
+	if (message?.role !== "assistant") return undefined;
+	return message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+}
+
+function asServer<T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> {
+	return t.host.root(fn, context);
+}
+
+async function as<T>(who: PagePerson, fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> {
+	return (await t.client(who, context)).root(fn, context);
+}
