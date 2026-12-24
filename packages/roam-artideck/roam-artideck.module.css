@@ -31,9 +31,11 @@
 
 .pane {
 	display: flex;
+	flex: 1;
 	flex-direction: column;
-	block-size: 100%;
 	min-block-size: 0;
+	min-inline-size: 0;
+	contain: size;
 	overflow: hidden;
 	font: var(--semantic-typography-ui-secondary);
 }
@@ -78,7 +80,7 @@
 }
 
 .frame {
-	flex: 1 1 auto;
+	flex: 1 1 0;
 	display: block;
 	min-block-size: 0;
 	inline-size: 100%;
@@ -198,14 +200,16 @@
 
 .library {
 	display: flex;
+	flex: 1;
 	flex-direction: column;
-	block-size: 100%;
 	min-block-size: 0;
+	min-inline-size: 0;
+	contain: size;
 	overflow: hidden;
 }
 
 .libraryFrame {
-	flex: 1 1 auto;
+	flex: 1 1 0;
 	display: block;
 	min-block-size: 0;
 	inline-size: 100%;
