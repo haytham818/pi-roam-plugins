@@ -1,20 +1,27 @@
 // The roam-ask public contract: the questionnaire request agents raise to ask a person one or more questions at once
-// (written answers, one option or several), the ask tools kind that carries the agents' tool under its agent form, the
-// schemas the form submits and the tool returns, and the checks both the tool and the request make of a question and
-// its answer.
+// (written answers, one option or several), the ask tools kind that carries the agents' tool under its agent form,
+// the settings the owner's Settings part reads and changes, the schemas the form submits and the tool returns, and
+// the checks both the tool and the request make of a question and its answer.
 
 import {
+	admin,
+	agentTool,
 	arr,
 	bool,
+	EpochMs,
 	first,
 	int,
 	invalid,
+	method,
 	obj,
 	oneOf,
 	opt,
 	participant,
+	Server,
+	SessionId,
 	type Static,
 	str,
+	Workspace,
 } from "@earendil-works/pi-roam/v1";
 import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
@@ -230,8 +237,59 @@ export const ASK_SWITCHES = ["ask"] as const;
  */
 export const AskToolsKind = roamAskPlugin.thing("tools", toolSwitches(ASK_SWITCHES, "Ask tools"));
 
+/** The saved ask settings as the owner's Settings part shows them. */
+export const AskSettings = obj({
+	blockBuiltinAsk: bool(),
+	updatedAt: EpochMs,
+});
+export type AskSettings = Static<typeof AskSettings>;
+
+/** A settings change from the Settings part. */
+export const SettingsChange = obj({ blockBuiltinAsk: bool() });
+export type SettingsChange = Static<typeof SettingsChange>;
+
+/** The settings part's server object, owner only. */
+export const SettingsBoard = roamAskPlugin.remote("board", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({}),
+	methods: {
+		settings: method(obj({}), AskSettings),
+		update: method(SettingsChange, AskSettings),
+	},
+});
+
+/** What a session's worker asks the server about the ask settings. */
+export const AskConfig = roamAskPlugin.remote("config", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	methods: {
+		/** Whether the owner blocked Pi's built-in ask tool here. */
+		blocksBuiltinAsk: method(obj({}), bool()),
+	},
+});
+
+/**
+ * The ask settings thing (kind `roam.ask.settings`): one seeded in Pi, visible to people at Admin. Its Settings part
+ * blocks Pi's built-in ask tool so agents ask with Roam Ask's tool instead.
+ */
+export const AskSettingsKind = roamAskPlugin.thing("settings", {
+	version: 1,
+	seed: { name: "Ask", input: {} },
+	input: obj({}),
+	ticks: {
+		view: { label: messages.message("tickView"), for: "people", atLeast: admin, gives: [] },
+	},
+});
+
 /** The names of the tool the agents use, as installed under the kind's agent form. */
 export const ASK_TOOL = "roam__ask__question__ask";
 
 /** The kind's agent namespace (for the prompt and tests). */
 export const ASK_NAMESPACE = "roam__ask__question";
+
+/** The name of Pi's built-in ask tool the settings may block (`pi__things__workspace__ask`). */
+export const BUILTIN_ASK_TOOL = agentTool(Workspace.name, "ask");

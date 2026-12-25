@@ -41,6 +41,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import type { ConversationView, EntryRecord } from "@earendil-works/pi-roam/v1/web";
+import { SettingsBoard } from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -167,6 +168,29 @@ it("closes the questions and fails the call after its timeout (slow)", async () 
 		assert.equal(await inbox.count({}, ctx), 0, "the request is closed when the wait times out");
 	});
 });
+
+it("blocks Pi's built-in ask tool only while the owner's setting is on", async () => {
+	const code = 'return await tools.pi__things__workspace__ask({ question: "Quick one?" });';
+	// Off by default: the built-in ask tool raises its question request as usual.
+	const open = await send(await sessionCalling([code]));
+	assert.doesNotMatch(toolResults(open).at(-1) ?? "", /built-in ask tool is disabled/);
+	await configure(true);
+	// On: the call is refused before it raises anything.
+	const refused = await send(await sessionCalling([code]));
+	assert.match(toolResults(refused).at(-1) ?? "", /built-in ask tool is disabled/);
+	assert.match(toolResults(refused).at(-1) ?? "", /roam__ask__question__ask/);
+});
+
+/** Sets the ask settings as the owner. */
+async function configure(blockBuiltinAsk: boolean): Promise<void> {
+	const client = await t.client(owner, context);
+	const board = await client.get(SettingsBoard, {}, context);
+	try {
+		await board.update({ blockBuiltinAsk }, context);
+	} finally {
+		board.release();
+	}
+}
 
 /** A session in Home whose model calls codemode with each script and then answers "Done.". */
 async function sessionCalling(codes: readonly string[]): Promise<SessionId> {

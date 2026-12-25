@@ -22,6 +22,17 @@ export const messages = roamAskPlugin.messages({
 		toolsHidden: "Disabled here: agents here and below get no ask tools.",
 		toolAsk: "Ask questions",
 		toolAskLine: "Asks one or more questions in a form and waits for the answers.",
+		settingsTitle: "Ask",
+		tickView: "Configure ask",
+		subtitle:
+			"Roam Ask asks people in the session several questions at once and waits for their answers. Blocking the built-in ask tool makes agents ask with Roam Ask only.",
+		loading: "Loading ask settings…",
+		loadFailed: "Couldn't load the ask settings.",
+		notAvailable: "Ask settings are not available here.",
+		onlyOwners: "Only the Pi's owner can configure ask.",
+		blockBuiltinAsk: "Block Pi's built-in ask tool",
+		blockBuiltinAskLine:
+			"Agents ask with Roam Ask's tool only; calls to the built-in `pi__things__workspace__ask` are refused.",
 	},
 	"zh-Hans": {
 		cardTitle: "提问",
@@ -40,5 +51,14 @@ export const messages = roamAskPlugin.messages({
 		toolsHidden: "已在此停用：此处及以下的代理不会获得提问工具。",
 		toolAsk: "提问",
 		toolAskLine: "用表单一次提出一个或多个问题，并等待回答。",
+		settingsTitle: "提问",
+		tickView: "配置提问",
+		subtitle: "Roam Ask 可以一次向会话中的人提出多个问题并等待回答。屏蔽内置 ask 工具后，代理只能用 Roam Ask 提问。",
+		loading: "正在加载提问设置…",
+		loadFailed: "无法加载提问设置。",
+		notAvailable: "此处无法查看提问设置。",
+		onlyOwners: "只有 Pi 的所有者可以配置提问。",
+		blockBuiltinAsk: "屏蔽 Pi 自带的 ask 工具",
+		blockBuiltinAskLine: "代理只能用 Roam Ask 的工具提问；调用内置的 `pi__things__workspace__ask` 会被拒绝。",
 	},
 });

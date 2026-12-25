@@ -1,10 +1,12 @@
 // The roam-ask worker facet: the agents' `ask` tool behind code mode under the question namespace, each while its
 // switch in the ask tools kind is on, the gate that raises the questionnaire request from the call and parks it until
-// a person answers (or the timeout passes), and the prompt section saying when to ask several questions at once, offer
-// several choices, or take a written answer.
+// a person answers (or the timeout passes), the gate that blocks Pi's built-in ask tool while the owner blocked it in
+// Settings, and the prompt section saying when to ask several questions at once, offer several choices, or take a
+// written answer.
 
 import {
 	arr,
+	type Context,
 	checkValue,
 	contribute,
 	defineFacet,
@@ -41,12 +43,14 @@ import {
 	ASK_NAMESPACE,
 	ASK_SWITCHES,
 	ASK_TOOL,
+	AskConfig,
 	AskFormAnswer,
 	AskFormInput,
 	AskQuestion,
 	AskRequest,
 	AskToolsKind,
 	answerProblem,
+	BUILTIN_ASK_TOOL,
 	checkQuestions,
 	DEFAULT_TIMEOUT_SECONDS,
 	MAX_QUESTIONS,
@@ -70,12 +74,28 @@ const ASK_TEXT =
 	"the request closes and the call fails). Keep the built-in `pi__things__workspace__ask` for one quick question " +
 	"when you want to keep working while the person answers: this tool waits for the answers instead.";
 
+/** The prompt section while the owner blocks Pi's built-in ask tool: the same, without offering the built-in tool. */
+const ASK_TEXT_BLOCKED =
+	`Ask one or more questions at once with the \`${ASK_NAMESPACE}\` tools (\`api("${ASK_NAMESPACE}")\`): ` +
+	`\`${ASK_TOOL}({ questions, why?, timeoutSeconds? })\` shows a form with all the questions in the conversation's ` +
+	"card and the person's Inbox, waits for a person in this session to answer, and returns `{ answers }` in the same " +
+	"order as `questions`. Each question is `{ prompt, kind?, options?, allowOther?, required?, multiline?, min?, " +
+	'max?, id? }`: `kind: "text"` (the default without `options`) takes a written answer in `text` (`multiline: true` ' +
+	'for a longer one); `kind: "choice"` takes one of `options`, in `choices`; `kind: "multi"` takes any number of ' +
+	"`options`, in `choices`, within `min` and `max`; `allowOther: true` lets the person write their own answer in " +
+	"`text` instead of, or besides, the options. Set `required: false` for a question the person may leave empty. An " +
+	"`id` on a question is echoed in its answer. Omit `timeoutSeconds` unless needed (10 minutes by default; after it " +
+	"the request closes and the call fails). The built-in ask tool is disabled here: ask with this tool only.";
+
 /** The namespace's one line in every request (`api()`'s description). */
 const ASK_DESCRIPTION =
 	"Questions for the people in this session: ask several at once with choices or written answers.";
 
 /** The ask tools kind's own namespace line (its make, config and switch tools). */
 const TOOLS_DESCRIPTION = "Ask tools: make, read and switch a session's ask tools.";
+
+/** What the model reads when a call to the built-in ask tool is blocked. */
+const BUILTIN_BLOCKED_TEXT = `roam-ask: the built-in ask tool is disabled here. Ask with \`${ASK_TOOL}\` (\`api("${ASK_NAMESPACE}")\`) instead.`;
 
 const INSTRUCTIONS =
 	"ask blocks this call until a person in the session answers the questions, declines, or the timeout passes; the " +
@@ -128,10 +148,24 @@ function questionsOf(args: Record<string, unknown>): AskFormInput["questions"] {
 	return checked.questions;
 }
 
-/** The gate on the `ask` tool: raises the request, parks the call and wakes on settlement or timeout. */
+/** Whether the owner blocked Pi's built-in ask tool here (`AskConfig`); a failed read lets the call through. */
+async function blocksBuiltinAsk(session: SessionId, context: Context): Promise<boolean> {
+	try {
+		return await chord(async (ctx) => (await ctx.get(AskConfig, { session })).blocksBuiltinAsk({}, ctx), context);
+	} catch {
+		context.abortSignal?.throwIfAborted();
+		return false;
+	}
+}
+
+/** The gate on the `ask` tool: raises the request, parks the call and wakes on settlement or timeout; also blocks
+ * calls to Pi's built-in ask tool while the owner blocked it in Settings. */
 function askGate(session: SessionId) {
 	return hook(ToolTask, {
 		beforeTool: async (call, api, context) => {
+			if (call.name === BUILTIN_ASK_TOOL) {
+				return (await blocksBuiltinAsk(session, context)) ? { block: BUILTIN_BLOCKED_TEXT } : undefined;
+			}
 			if (call.name !== ASK_TOOL) return undefined;
 			const asked = await api.memo<Asked>(ASKED, context);
 			if (asked !== undefined) {
@@ -264,7 +298,11 @@ export default defineFacet((host) => {
 			defineExtension({
 				name: roamAskPlugin.id("agent"),
 				hooks: [askGate(session)],
-				sections: [section("roam-ask", () => ASK_TEXT)],
+				sections: [
+					section("roam-ask", async (_input, context) =>
+						(await blocksBuiltinAsk(session, context)) ? ASK_TEXT_BLOCKED : ASK_TEXT,
+					),
+				],
 			}),
 		]);
 	});

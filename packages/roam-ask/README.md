@@ -18,11 +18,13 @@ Agents ask from code mode under the namespace `roam__ask__question`:
 
 - `roam__ask__question__ask({ questions, why?, to?, timeoutSeconds? })` — raises a questionnaire request for the session, shows it as a card in the conversation and in the person's Inbox, and **parks the call** until a person in the session (Participant or above) submits the form, declines, or the timeout passes (`timeoutSeconds`, default 600; at least 5). It answers `{ answers: [{ id?, choices?, text? }] }`, one item per question in the questions' order. A decline, an expiry or a timeout fails the call with the reason; a timed-out request is closed.
 
-The plugin tells the model, in a prompt section, to ask several related questions in one call, how the kinds work, and to fall back to the built-in `pi__things__workspace__ask` when it wants to keep working while the person answers. The request type is `roam.ask.questions` (`raisedBy: "agents"`, `workerRaise: true`, `notice: false`), registered on the server so Things records it and wakes the parked call with the checked answer; its form is the plugin's page component, drawn in the transcript's request card and the Inbox.
+The plugin tells the model, in a prompt section, to ask several related questions in one call and how the kinds work. The request type is `roam.ask.questions` (`raisedBy: "agents"`, `workerRaise: true`, `notice: false`), registered on the server so Things records it and wakes the parked call with the checked answer; its form is the plugin's page component, drawn in the transcript's request card and the Inbox.
 
-## Agent tools
+## Agent tools and Settings
 
 The tool belongs to the ask tools kind (`roam.ask.tools`), an agent tools kind seeded in Pi as **Ask tools**. Pi's Settings shows it under **Agent tools** with a switch for `ask`, the usual "Agents pick their own tools" switch, and each place can override or hide it. The tools keep the namespace `roam__ask__question`; the kind's own `make`, `config` and `switch` tools live under `roam__ask__tools`.
+
+The plugin also seeds an **Ask** settings entry (`roam.ask.settings`), readable at Admin and editable by the Pi's owner. Its switch, **Block Pi's built-in ask tool**, is off by default; while it is on, calls to the built-in `pi__things__workspace__ask` tool are refused with a message pointing at `roam__ask__question__ask`, and the prompt section no longer suggests the built-in tool.
 
 ## Install
 

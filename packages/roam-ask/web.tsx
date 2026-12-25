@@ -1,11 +1,12 @@
 // The roam-ask web facet: the questionnaire's form in the transcript's card and the person's Inbox, the ask tools'
-// Settings entry, and its texts.
+// Settings entry, the ask settings entry, and its texts.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { ChatBubbleIcon, CheckRow, requestForm } from "@earendil-works/pi-roam/v1/web";
+import { ChatBubbleIcon, CheckRow, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { AskForm } from "./ask-form.tsx";
-import { ASK_SWITCHES, AskRequest, AskToolsKind } from "./contract.ts";
+import { AskSettings } from "./ask-settings.tsx";
+import { ASK_SWITCHES, AskRequest, AskSettingsKind, AskToolsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
@@ -24,6 +25,13 @@ export default defineFacet((_host, self) => {
 		labels: {
 			ask: { label: messages.message("toolAsk"), line: messages.message("toolAskLine") },
 		},
+	});
+	thingPage(self, AskSettingsKind, {
+		title: messages.message("settingsTitle"),
+		icon: ChatBubbleIcon,
+		views: [],
+		configuration: true,
+		settings: { component: AskSettings },
 	});
 	self.contribute(Translations, messages.translations);
 });
