@@ -20,6 +20,10 @@ Agents ask from code mode under the namespace `roam__ask__question`:
 
 The plugin tells the model, in a prompt section, to ask several related questions in one call, how the kinds work, and to fall back to the built-in `pi__things__workspace__ask` when it wants to keep working while the person answers. The request type is `roam.ask.questions` (`raisedBy: "agents"`, `workerRaise: true`, `notice: false`), registered on the server so Things records it and wakes the parked call with the checked answer; its form is the plugin's page component, drawn in the transcript's request card and the Inbox.
 
+## Agent tools
+
+The tool belongs to the ask tools kind (`roam.ask.tools`), an agent tools kind seeded in Pi as **Ask tools**. Pi's Settings shows it under **Agent tools** with a switch for `ask`, the usual "Agents pick their own tools" switch, and each place can override or hide it. The tools keep the namespace `roam__ask__question`; the kind's own `make`, `config` and `switch` tools live under `roam__ask__tools`.
+
 ## Install
 
 From a checkout of this repository, install only this plugin:

@@ -1,6 +1,7 @@
-// The roam-ask worker facet: the agents' `ask` tool under the question kind's namespace, the gate that raises the
-// questionnaire request from the call, parks the call until a person answers (or the timeout passes), and the prompt
-// section saying when to ask several questions at once, offer several choices, or take a written answer.
+// The roam-ask worker facet: the agents' `ask` tool behind code mode under the question namespace, each while its
+// switch in the ask tools kind is on, the gate that raises the questionnaire request from the call and parks it until
+// a person answers (or the timeout passes), and the prompt section saying when to ask several questions at once, offer
+// several choices, or take a written answer.
 
 import {
 	arr,
@@ -29,15 +30,22 @@ import {
 	WorkerRuntime,
 	withRequestInvocation,
 } from "@earendil-works/pi-roam/v1/worker";
-import { answered, defineTool, HarnessPlugins, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	answered,
+	defineTool,
+	HarnessPlugins,
+	switchedTools,
+	switchesTools,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import {
 	ASK_NAMESPACE,
+	ASK_SWITCHES,
 	ASK_TOOL,
 	AskFormAnswer,
 	AskFormInput,
-	AskKind,
 	AskQuestion,
 	AskRequest,
+	AskToolsKind,
 	answerProblem,
 	checkQuestions,
 	DEFAULT_TIMEOUT_SECONDS,
@@ -61,6 +69,13 @@ const ASK_TEXT =
 	"`id` on a question is echoed in its answer. Omit `timeoutSeconds` unless needed (10 minutes by default; after it " +
 	"the request closes and the call fails). Keep the built-in `pi__things__workspace__ask` for one quick question " +
 	"when you want to keep working while the person answers: this tool waits for the answers instead.";
+
+/** The namespace's one line in every request (`api()`'s description). */
+const ASK_DESCRIPTION =
+	"Questions for the people in this session: ask several at once with choices or written answers.";
+
+/** The ask tools kind's own namespace line (its make, config and switch tools). */
+const TOOLS_DESCRIPTION = "Ask tools: make, read and switch a session's ask tools.";
 
 const INSTRUCTIONS =
 	"ask blocks this call until a person in the session answers the questions, declines, or the timeout passes; the " +
@@ -183,7 +198,7 @@ function askGate(session: SessionId) {
 
 function askTool() {
 	return defineTool({
-		name: "ask",
+		name: ASK_TOOL,
 		description:
 			"Asks people in this session one or more questions at once and waits for a person's answers. Each question " +
 			'is `{ prompt, kind?, options?, allowOther?, required?, multiline?, min?, max?, id? }`: `kind: "text"` ' +
@@ -235,15 +250,20 @@ export default defineFacet((host) => {
 	// A registry is read from a host-lifetime object's `self`, not the facet's setup.
 	contribute(host, roamAskPlugin.id("agent"), (self) => {
 		const session = self.registry(WorkerRuntime).value.session;
-		thingTools(self, AskKind, {
-			description: "Questions for the people in this session: ask several at once with choices or written answers.",
+		switchedTools(self, AskToolsKind, [askTool()], {
+			name: ASK_NAMESPACE,
+			description: ASK_DESCRIPTION,
 			instructions: INSTRUCTIONS,
-			tools: () => [askTool()],
-			hooks: [askGate(session)],
+		});
+		switchesTools(self, AskToolsKind, {
+			description: TOOLS_DESCRIPTION,
+			names: ASK_SWITCHES,
+			seed: "Ask tools",
 		});
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: roamAskPlugin.id("agent"),
+				hooks: [askGate(session)],
 				sections: [section("roam-ask", () => ASK_TEXT)],
 			}),
 		]);

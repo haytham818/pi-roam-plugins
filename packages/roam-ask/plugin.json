@@ -1,9 +1,9 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "roam.ask",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Roam Ask",
 	"description": "Ask people in a session one or more questions at once: written answers, a single choice or several, each with an optional own answer. The tool waits for the answers and returns them to the agent.",
 	"icon": "chat_bubble",
-	"requires": ["pi.things", "pi.transcript", "pi.sessions"]
+	"requires": ["pi.things", "pi.transcript", "pi.sessions", "pi.harness"]
 }

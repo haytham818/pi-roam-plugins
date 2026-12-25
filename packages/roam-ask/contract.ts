@@ -1,7 +1,7 @@
 // The roam-ask public contract: the questionnaire request agents raise to ask a person one or more questions at once
-// (written answers, one option or several), the kind that carries the agents' tool under its agent form, the schemas
-// the form submits and the tool returns, and the checks both the tool and the request make of a question and its
-// answer.
+// (written answers, one option or several), the ask tools kind that carries the agents' tool under its agent form, the
+// schemas the form submits and the tool returns, and the checks both the tool and the request make of a question and
+// its answer.
 
 import {
 	arr,
@@ -16,6 +16,7 @@ import {
 	type Static,
 	str,
 } from "@earendil-works/pi-roam/v1";
+import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { roamAskPlugin } from "./plugin.ts";
 
@@ -220,15 +221,14 @@ export const AskRequest = roamAskPlugin.request("questions", {
 	waiting: "Waiting for answers",
 });
 
+/** The ask tools' switches, in the order Settings shows them. */
+export const ASK_SWITCHES = ["ask"] as const;
+
 /**
- * The question kind (`roam.ask.question`): its agent form is the namespace the `ask` tool lives under
- * (`roam__ask__question`). No thing of it is made: it carries the agents' tool alone.
+ * The ask tools kind (`roam.ask.tools`, an agent tools kind): one switch per tool (`ask`), seeded in Pi as "Ask tools".
+ * Its tools keep the namespace `roam__ask__question` (see worker.ts).
  */
-export const AskKind = roamAskPlugin.thing("question", {
-	version: 1,
-	ticks: {},
-	input: obj({}),
-});
+export const AskToolsKind = roamAskPlugin.thing("tools", toolSwitches(ASK_SWITCHES, "Ask tools"));
 
 /** The names of the tool the agents use, as installed under the kind's agent form. */
 export const ASK_TOOL = "roam__ask__question__ask";
