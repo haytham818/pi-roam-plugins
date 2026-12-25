@@ -28,7 +28,7 @@ From GitHub, either clone the repository and run that command, or install the wh
 
 ```sh
 pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
-pi-roam plugin off roam.quota roam.secrets roam.websearch
+pi-roam plugin off roam.secrets roam.websearch
 ```
 
 You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.

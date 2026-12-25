@@ -1,8 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "roam.quota",
-	"version": "0.1.0",
-	"title": "Roam Quota",
-	"description": "Usage and balances for AI subscriptions and API keys: OpenCode Go usage limits and DeepSeek API balance with its current pricing period.",
-	"requires": ["pi.providers", "pi.secrets"]
-}

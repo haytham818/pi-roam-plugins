@@ -33,7 +33,7 @@ export default defineFacet((_host, self) => {
 		{
 			slot: "header",
 			part: roamArtideckPlugin.id("rail-entry"),
-			// Search is 2, AI 余额 (Roam Quota) is 3: this sits directly below it.
+			// Search is 2 and the AI 余额 slot is 3: this sits directly below it.
 			order: 4,
 			component: ArtideckRailEntry,
 		},
