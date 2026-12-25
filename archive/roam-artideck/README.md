@@ -2,6 +2,8 @@
 
 Connect Pi Roam with [Artideck](https://github.com/Innei/artideck): agents draw artboards, documents, slides and other artifacts with the `adeck` CLI, comments and answers come back to the session that made them, and waiting artifacts show in the session.
 
+> **Archived**: Roam Artideck is no longer an active plugin; pi-continuo now provides a better version of its integration features. This copy is kept under `archive/roam-artideck` for reference only, and it is not part of this repository's npm workspaces, typecheck, tests, releases or plugin loading.
+
 ## What it does
 
 - **Session identity for Artideck**: the agent's `bash` commands that mention `adeck`, `artideck` or `ryugi` run with `ARTIDECK_CHAT_ID` (the session) and `ARTIDECK_TURN_ID` exported, so Artideck ties the artifacts they start to this Pi Roam session. Other commands are unchanged.
@@ -39,27 +41,8 @@ Connect Pi Roam with [Artideck](https://github.com/Innei/artideck): agents draw 
 
 ## Install
 
-From a checkout of this repository, install only this plugin:
-
-```sh
-pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-artideck
-```
-
-From GitHub, either clone the repository and run that command, or install the whole repository source and turn off the other plugins:
-
-```sh
-pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
-pi-roam plugin off roam.secrets roam.websearch roam.todos roam.autoname roam.ask
-```
-
-You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.
+This plugin is archived and is not installed as an active plugin. Its former install path was `packages/roam-artideck`; the archived copy is at `archive/roam-artideck`. Use pi-continuo for the current version of this functionality.
 
 ## Develop
 
-```sh
-npm install --ignore-scripts
-npm run format
-npm run check
-npm test
-npm run test:page
-```
+The archived plugin is kept for reference only and is no longer part of the repository's active workspaces, typecheck, tests or releases.

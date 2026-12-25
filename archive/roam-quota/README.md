@@ -5,6 +5,8 @@ An owner-only page showing AI subscription usage and API balances. It currently 
 - **OpenCode Go** — the 5-hour rolling, weekly and monthly usage meters from `https://opencode.ai/inference/go/v1/usage`.
 - **DeepSeek API** — the account balance from `https://api.deepseek.com/user/balance`, plus the current peak/off-peak pricing period, time until the next period, and DeepSeek's published per-token rates.
 
+> **Archived**: Roam Quota is no longer an active plugin; pi-continuo now provides a better version of its usage and balance features. This copy was restored from git history and is kept under `archive/roam-quota` for reference only; it is not part of this repository's npm workspaces, typecheck, tests, releases or plugin loading.
+
 ## Where the API key comes from
 
 By default each service uses the first matching model provider configured in Roam's Global place (`pi.providers.opencode-go` or `pi.providers.deepseek`). The server reads the provider's key with `ModelProvider.authorize` and never sends it to the page. A specific Roam provider can be linked instead.
@@ -19,27 +21,8 @@ If no matching Roam provider is available (or the provider uses a custom configu
 
 ## Install
 
-From a checkout of this repository, install only this plugin:
-
-```sh
-pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-quota
-```
-
-From GitHub, either clone the repository and run that command, or install the whole repository source and turn off the other plugins:
-
-```sh
-pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
-pi-roam plugin off roam.secrets roam.todos roam.websearch
-```
-
-You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.
+This plugin is archived and is not installed as an active plugin. Its former install path was `packages/roam-quota`; the archived copy is at `archive/roam-quota`. Use pi-continuo for the current version of this functionality.
 
 ## Develop
 
-```sh
-npm install --ignore-scripts
-npm run format
-npm run check
-npm test
-npm run test:page
-```
+The archived plugin is kept for reference only and is no longer part of the repository's active workspaces, typecheck, tests or releases.
