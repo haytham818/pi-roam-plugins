@@ -2,8 +2,6 @@
 
 Ask people in a session one or more questions at once, and get their answers back in the agent's tool call. It extends the built-in `ask` tool (one question, one answer, a receipt returned at once) with a questionnaire: several questions in one request, multi-select choices, and written answers — for a single choice, for several, or as the answer itself. The tool waits for the answers instead of starting another turn for them.
 
-> **Archived**: Roam Ask is no longer an active plugin; pi-continuo now provides a better version of its questionnaire features. This copy is kept under `archive/roam-ask` for reference only, and it is not part of this repository's npm workspaces, typecheck, tests, releases or plugin loading.
-
 ## Question kinds
 
 Each question of `questions` has a `prompt` and a `kind` (without options a question is `text`, without `kind` a question with `options` is `choice`):
@@ -24,8 +22,27 @@ The plugin tells the model, in a prompt section, to ask several related question
 
 ## Install
 
-This plugin is archived and is not installed as an active plugin. Its former install path was `packages/roam-ask`; the archived copy is at `archive/roam-ask`. Use pi-continuo for the current version of this functionality.
+From a checkout of this repository, install only this plugin:
+
+```sh
+pi-roam plugin install /path/to/pi-roam-plugins/packages/roam-ask
+```
+
+From GitHub, either clone the repository and run that command, or install the whole repository source and turn off the other plugins:
+
+```sh
+pi-roam plugin install git:github.com/haytham818/pi-roam-plugins
+pi-roam plugin off roam.secrets roam.autoname roam.websearch
+```
+
+You can also add the source from the Plugins page (**Add plugin**) or in `pi.json`'s `plugins.sources`. After edits, click **Apply** or run `pi-roam apply`.
 
 ## Develop
 
-The archived plugin is kept for reference only and is no longer part of the repository's active workspaces, typecheck, tests or releases.
+```sh
+npm install --ignore-scripts
+npm run format
+npm run check
+npm test
+npm run test:page
+```
