@@ -1,3 +1,10 @@
+## [0.2.0]
+
+### Added
+
+- The web search tools kind now implements the agent tools interface: seeded in Pi as "Web search tools", with a switch for the `search` tool and the kind's own make, config and switch tools.
+- The tool names are unchanged (`roam__websearch__search__search`).
+
 ## [0.1.0]
 
 ### Added

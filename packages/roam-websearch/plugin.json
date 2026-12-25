@@ -1,8 +1,8 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "roam.websearch",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Roam Web Search",
 	"description": "Web search for agents through Exa or Tavily: the owner chooses the provider and saves its API key in Pi's vault, and agents search the web with one tool.",
-	"requires": ["pi.secrets"]
+	"requires": ["pi.secrets", "pi.harness"]
 }

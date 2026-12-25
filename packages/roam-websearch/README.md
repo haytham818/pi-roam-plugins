@@ -11,6 +11,10 @@ The plugin seeds a **Web search / 网络搜索** entry (`roam.websearch.settings
 
 A saved key can be replaced at any time; the previous vaulted key and its hidden thing are removed on the server. The Settings part only ever reads whether a key is saved (`hasKey`), never the key itself.
 
+## Agent tools entry
+
+The plugin seeds a **Web search tools / 网络搜索工具** entry (`roam.websearch.search`) in Pi's Settings under **Agent tools**. It switches the `search` tool on or off per place (one switch, plus the kind's own `make`, `config` and `switch` tools for agents), and a place may override or hide it like any other agent tools kind. The tool keeps its name and namespace when switched.
+
 ## Tool
 
 Agents search the web from code mode under the namespace `roam__websearch__search`:

@@ -4,8 +4,13 @@ import { roamWebSearchPlugin } from "./plugin.ts";
 
 export const messages = roamWebSearchPlugin.messages({
 	en: {
+		toolsTitle: "Web search tools",
 		kindTitle: "Web search",
 		tickView: "Configure web search",
+		toolsNote: "Agents search the web through the provider and API key configured in Web search settings.",
+		toolsHidden: "Disabled here: agents here and below get no web search tools.",
+		toolSearch: "Web search",
+		toolSearchLine: "Search the web with Exa or Tavily.",
 		subtitle:
 			"The provider agents use to search the web. The API key is kept encrypted in Pi's vault and used only on the server.",
 		loading: "Loading web search settings…",
@@ -36,8 +41,13 @@ export const messages = roamWebSearchPlugin.messages({
 		statusNoKey: (provider: string) => `Provider: ${provider} · no API key saved yet`,
 	},
 	"zh-Hans": {
+		toolsTitle: "网络搜索工具",
 		kindTitle: "网络搜索",
 		tickView: "配置网络搜索",
+		toolsNote: "代理使用「网络搜索」设置中的提供商和 API 密钥搜索网络。",
+		toolsHidden: "已在此停用：此处及以下的代理不会获得网络搜索工具。",
+		toolSearch: "网络搜索",
+		toolSearchLine: "使用 Exa 或 Tavily 搜索网络。",
 		subtitle: "代理进行网络搜索时使用的提供商。API 密钥加密保存在 Pi 的 Vault 中，只在服务端使用。",
 		loading: "正在加载网络搜索设置…",
 		loadFailed: "无法加载网络搜索设置。",

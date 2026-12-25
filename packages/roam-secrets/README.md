@@ -6,6 +6,10 @@ Ask a person for a secret in a dialog without ever putting it in the conversatio
 
 The plugin seeds a **Saved secrets / 已保存的密钥** entry (`roam.secrets.settings`) in Pi's Settings list, visible to people at Admin. It opens its Settings part rather than a separate app. Only the Pi's owner can view it: it lists every remembered secret with its name, scope (this conversation, project, or Global), place, lifetime, and expiry time, and lets the owner remove one (after a confirmation). Values are never shown: only metadata is read from the server, while the values stay encrypted in Pi's vault (`pi.secrets`).
 
+## Agent tools entry
+
+The plugin seeds a **Secrets / 密钥** entry (`roam.secrets.tools`) in Pi's Settings under **Agent tools**. It switches the `request`, `run`, `list` and `forget` tools on or off per place (one switch each, plus the kind's own `make`, `config` and `switch` tools for agents), and a place may override or hide it like any other agent tools kind. The tools keep their names and the `roam__secrets__secret` namespace when switched.
+
 ## Tools
 
 - `roam__secrets__secret__request({ name, reason, timeoutSeconds? })` — asks the person and waits (5 minutes by default).

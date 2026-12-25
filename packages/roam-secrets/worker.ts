@@ -1,6 +1,7 @@
 // The roam-secrets plugin on a session's worker: the agents' tools (request, run, list, forget) behind code mode
-// under the secret kind's namespace, the gate that parks a request call until the person answers or the timeout
-// passes, and a prompt section that tells the model when to ask and how to use a secret.
+// under the namespace `roam__secrets__secret`, each while its switch in the secrets tools kind is on, the gate that
+// parks a request call until the person answers or the timeout passes, and a prompt section that tells the model
+// when to ask and how to use a secret.
 
 import {
 	arr,
@@ -29,17 +30,28 @@ import {
 	WorkerRuntime,
 	withRequestInvocation,
 } from "@earendil-works/pi-roam/v1/worker";
-import { answered, defineTool, HarnessPlugins, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	answered,
+	defineTool,
+	HarnessPlugins,
+	switchedTools,
+	switchesTools,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import {
 	DEFAULT_TIMEOUT_SECONDS,
+	FORGET_TOOL,
+	LIST_TOOL,
 	MAX_TIMEOUT_SECONDS,
 	REQUEST_TOOL,
+	RUN_TOOL,
+	SECRET_NAMESPACE,
+	SECRET_SWITCHES,
 	SecretAsk,
-	SecretKind,
 	SecretLifetime,
 	SecretName,
 	SecretRow,
 	SecretScope,
+	SecretToolsKind,
 	SecretUse,
 } from "./contract.ts";
 import { roamSecretsPlugin } from "./plugin.ts";
@@ -61,6 +73,14 @@ const INSTRUCTIONS =
 	"or Global) and the lifetime (once, 10 minutes, 1 day, 1 month, or forever). Use run to execute a command with " +
 	"the secret in the environment variable ROAM_SECRET (and ROAM_SECRET_<NAME>); the output redacts the value. " +
 	"Once-used secrets are removed after one use. list never returns values.";
+
+/** The namespace's one line in every request (`api()`'s description). */
+const SECRETS_DESCRIPTION =
+	"Secrets: ask a person for a secret without it entering the conversation, then use it in a command with " +
+	"redacted output, list remembered names, or forget one.";
+
+/** The secrets tools kind's own namespace line (its make, config and switch tools). */
+const TOOLS_DESCRIPTION = "Secret tools: make, read and switch a session's secrets tools.";
 
 /** A raised request kept in the call's task, so a wake finds the same question. */
 type Asked = { readonly request: RequestId; readonly deadline: number };
@@ -158,7 +178,7 @@ function askGate(session: SessionId) {
 
 function requestTool() {
 	return defineTool({
-		name: "request",
+		name: REQUEST_TOOL,
 		description:
 			"Asks the person for a secret (a password, API key or token) in a dialog, without the value appearing in " +
 			"the conversation. Blocks this call until the person enters it or `timeoutSeconds` (default 5 minutes) " +
@@ -214,7 +234,7 @@ function requestTool() {
 
 function listTool(session: SessionId) {
 	return defineTool({
-		name: "list",
+		name: LIST_TOOL,
 		description:
 			"Lists the secrets remembered for this conversation, this project and globally, without their values. " +
 			"Answers `{ secrets: [{ name, scope, lifetime, expiresAt }] }`.",
@@ -230,7 +250,7 @@ function listTool(session: SessionId) {
 
 function forgetTool(session: SessionId) {
 	return defineTool({
-		name: "forget",
+		name: FORGET_TOOL,
 		description:
 			"Removes the secret `name` remembered here (optionally only in `scope`: conversation, project or " +
 			"global). Answers `{ removed }`.",
@@ -283,7 +303,7 @@ function redactorFor(secret: string) {
 
 function runTool(session: SessionId) {
 	return defineTool({
-		name: "run",
+		name: RUN_TOOL,
 		description:
 			"Runs a shell command in the current working directory with secret `name` in the environment variable " +
 			"`ROAM_SECRET` (and `ROAM_SECRET_<NAME>`, upper-cased with non-alphanumerics as underscores). The " +
@@ -346,17 +366,20 @@ export default defineFacet((host) => {
 	// A registry is read from a host-lifetime object's `self`, not the facet's setup.
 	contribute(host, roamSecretsPlugin.id("agent"), (self) => {
 		const session = self.registry(WorkerRuntime).value.session;
-		thingTools(self, SecretKind, {
-			description:
-				"Secrets: ask a person for a secret without it entering the conversation, then use it in a command with " +
-				"redacted output, list remembered names, or forget one.",
+		switchedTools(self, SecretToolsKind, [requestTool(), listTool(session), runTool(session), forgetTool(session)], {
+			name: SECRET_NAMESPACE,
+			description: SECRETS_DESCRIPTION,
 			instructions: INSTRUCTIONS,
-			tools: () => [requestTool(), listTool(session), runTool(session), forgetTool(session)],
-			hooks: [askGate(session)],
+		});
+		switchesTools(self, SecretToolsKind, {
+			description: TOOLS_DESCRIPTION,
+			names: SECRET_SWITCHES,
+			seed: "Secrets",
 		});
 		self.contribute(HarnessPlugins, [
 			defineExtension({
 				name: roamSecretsPlugin.id("agent"),
+				hooks: [askGate(session)],
 				sections: [section("roam-secrets", () => SECRETS_TEXT)],
 			}),
 		]);

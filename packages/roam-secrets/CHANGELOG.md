@@ -1,3 +1,10 @@
+## [0.2.0]
+
+### Added
+
+- The secret tools kind now implements the agent tools interface: seeded in Pi as "Secrets", with switches for `request`, `run`, `list` and `forget` and the kind's own make, config and switch tools.
+- The tools keep their names and namespace `roam__secrets__secret`; the hidden secret value kind is unchanged.
+
 ## [0.1.0]
 
 ### Added

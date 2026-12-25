@@ -19,6 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import {
 	type SearchAnswer,
+	SearchKind,
 	type SearchSettings,
 	SettingsBoard,
 	WebSearch,
@@ -131,6 +132,13 @@ it("seeds the Web search settings entry in Pi", async () => {
 	await server.host.root(async (root) => {
 		const settings = (await root.get(OneThing, { kind: WebSearchSettingsKind.name })).thing;
 		await until(settings, (id) => id !== "", within("the web search settings thing", context));
+	}, context);
+});
+
+it("seeds the Web search tools switch in Pi", async () => {
+	await server.host.root(async (root) => {
+		const tools = (await root.get(OneThing, { kind: SearchKind.name })).thing;
+		await until(tools, (id) => id !== "", within("the web search tools thing", context));
 	}, context);
 });
 

@@ -6,6 +6,7 @@
 import { Button, Field, Form, Input, Radio, SelectionControlAndLabel, Stack, Text } from "@earendil-works/elanor-react";
 import { defineFacet, type Static, Translations } from "@earendil-works/pi-roam/v1";
 import {
+	CheckRow,
 	ErrorLine,
 	KeyIcon,
 	type RequestFormProps,
@@ -15,8 +16,17 @@ import {
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
+import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { useEffect, useState } from "react";
-import { SecretAnswer, SecretAsk, type SecretLifetime, type SecretScope, SecretsSettingsKind } from "./contract.ts";
+import {
+	SECRET_SWITCHES,
+	SecretAnswer,
+	SecretAsk,
+	type SecretLifetime,
+	type SecretScope,
+	SecretsSettingsKind,
+	SecretToolsKind,
+} from "./contract.ts";
 import { messages } from "./messages.ts";
 import { SavedSecretsSettings } from "./secrets-settings.tsx";
 
@@ -188,6 +198,20 @@ export function SecretForm(props: Props) {
 
 export default defineFacet((_host, self) => {
 	requestForm(self, SecretAsk, SecretForm);
+	switchesPage(self, SecretToolsKind, {
+		title: messages.message("toolsTitle"),
+		icon: KeyIcon,
+		makeRow: CheckRow,
+		note: messages.message("toolsNote"),
+		hiddenLine: messages.message("toolsHidden"),
+		switches: SECRET_SWITCHES,
+		labels: {
+			request: { label: messages.message("toolRequest"), line: messages.message("toolRequestLine") },
+			run: { label: messages.message("toolRun"), line: messages.message("toolRunLine") },
+			list: { label: messages.message("toolList") },
+			forget: { label: messages.message("toolForget") },
+		},
+	});
 	thingPage(self, SecretsSettingsKind, {
 		title: messages.message("kindTitle"),
 		icon: KeyIcon,

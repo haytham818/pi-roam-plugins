@@ -18,19 +18,24 @@ import {
 	type Watchable,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
+import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { admitOwner, serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import { serveAccess } from "./access.ts";
 import {
+	SECRET_SWITCHES,
 	SecretAnswer,
 	SecretAsk,
 	SecretKind,
 	SecretName,
 	SecretsBoard,
 	SecretsSettingsKind,
+	SecretToolsKind,
 	SecretUse,
 } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { SecretAccess } from "./own.server.ts";
+import { roamSecretsPlugin } from "./plugin.ts";
 
 /** Any person; agents and workers are denied. */
 const PERSON: Admission<Record<never, never>> = allow({});
@@ -52,8 +57,12 @@ function admitWorker(
 	return constant(principal.kind === "worker" && principal.session === session ? WORKER : NOT_WORKER);
 }
 
+/** The secrets tools' switches, a value per thing (`switchesValue`). */
+const SecretSwitches = roamSecretsPlugin.thingValue(SecretToolsKind, "switches", switchesValue(SECRET_SWITCHES));
+
 export default defineFacet((host, self) => {
 	serveRequestTypes(self, [SecretAsk]);
+	serveToolSwitches(host, SecretToolsKind, SECRET_SWITCHES, SecretSwitches);
 	thingServer(host, SecretKind, {
 		implement: () => ({}),
 		deleted: async (thing, ctx) => {

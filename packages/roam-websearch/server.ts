@@ -18,10 +18,13 @@ import {
 	type ThingId,
 	type Watchable,
 } from "@earendil-works/pi-roam/v1";
+import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { admitOwner, makeThing, ServerRuntime, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import {
 	DEFAULT_SEARCH_COUNT,
+	SEARCH_SWITCHES,
 	type SearchAnswer,
 	SearchKind,
 	type SearchProvider,
@@ -59,10 +62,11 @@ function settingsView(stored: StoredSettings | null): SearchSettings {
 	};
 }
 
+/** The web search tools' switches, a value per thing (`switchesValue`). */
+const SearchSwitches = roamWebSearchPlugin.thingValue(SearchKind, "switches", switchesValue(SEARCH_SWITCHES));
+
 export default defineFacet((host) => {
-	thingServer(host, SearchKind, {
-		implement: () => ({}),
-	});
+	serveToolSwitches(host, SearchKind, SEARCH_SWITCHES, SearchSwitches);
 	thingServer(host, SearchKeyKind, {
 		implement: () => ({}),
 	});

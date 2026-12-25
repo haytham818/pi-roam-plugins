@@ -4,11 +4,19 @@
 
 import { contribute, defineFacet, int, obj, opt, type SessionId, str } from "@earendil-works/pi-roam/v1";
 import { chord, defineExtension, section, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
-import { answered, defineTool, HarnessPlugins, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	answered,
+	defineTool,
+	HarnessPlugins,
+	switchedTools,
+	switchesTools,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import {
 	DEFAULT_SEARCH_COUNT,
 	MAX_SEARCH_COUNT,
 	SEARCH_NAMESPACE,
+	SEARCH_SWITCHES,
+	SEARCH_TOOL,
 	SearchAnswer,
 	SearchKind,
 	WebSearch,
@@ -23,6 +31,9 @@ const SEARCH_TEXT =
 	"you use. If it fails because no API key is saved, tell the person to save one in Pi Settings under Web search; " +
 	"never ask for an API key in chat.";
 
+/** The namespace's one line in every request (`api()`'s description). */
+const SEARCH_DESCRIPTION = "Web search: searches the web through the provider the Pi's owner saved (Exa or Tavily).";
+
 const INSTRUCTIONS =
 	"search runs on the Pi's server with the provider and API key the owner saved in Pi Settings under Web search (Exa " +
 	"or Tavily): the key never reaches this session. `query` is what to find; `count` (1 to 20, default 5) is the " +
@@ -31,7 +42,7 @@ const INSTRUCTIONS =
 
 function searchTool(session: SessionId) {
 	return defineTool({
-		name: "search",
+		name: SEARCH_TOOL,
 		description:
 			"Searches the web through the Pi's configured provider (Exa or Tavily) and answers `{ provider, query, " +
 			"results: [{ title, url, snippet, published }] }`. `query` is what to find; `count` (1 to " +
@@ -51,10 +62,12 @@ function searchTool(session: SessionId) {
 export default defineFacet((host) => {
 	contribute(host, roamWebSearchPlugin.id("agent"), (self) => {
 		const session = self.registry(WorkerRuntime).value.session;
-		thingTools(self, SearchKind, {
-			description: "Web search: searches the web through the provider the Pi's owner saved (Exa or Tavily).",
+		switchedTools(self, SearchKind, [searchTool(session)]);
+		switchesTools(self, SearchKind, {
+			description: SEARCH_DESCRIPTION,
 			instructions: INSTRUCTIONS,
-			tools: () => [searchTool(session)],
+			names: SEARCH_SWITCHES,
+			seed: "Web search tools",
 		});
 		self.contribute(HarnessPlugins, [
 			defineExtension({

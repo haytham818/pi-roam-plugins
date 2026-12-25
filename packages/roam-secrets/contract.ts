@@ -24,6 +24,7 @@ import {
 	union,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
+import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { roamSecretsPlugin } from "./plugin.ts";
 
@@ -56,6 +57,15 @@ export const DEFAULT_TIMEOUT_SECONDS = 300;
 
 /** The longest a single request waits, in seconds. */
 export const MAX_TIMEOUT_SECONDS = 86_400;
+
+/** The secrets tools' switches, in the order Settings shows them. */
+export const SECRET_SWITCHES = ["request", "run", "list", "forget"] as const;
+
+/**
+ * The secrets tools kind (`roam.secrets.tools`, an agent tools kind): one switch per tool (`request`, `run`, `list`,
+ * `forget`), seeded in Pi as "Secrets". Its tools keep the namespace `roam__secrets__secret` (see worker.ts).
+ */
+export const SecretToolsKind = roamSecretsPlugin.thing("tools", toolSwitches(SECRET_SWITCHES, "Secrets"));
 
 /**
  * A secret thing (kind `roam.secrets.secret`): made by the server only, one per stored value, so the value in Pi's

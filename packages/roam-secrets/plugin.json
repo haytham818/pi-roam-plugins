@@ -1,8 +1,8 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "roam.secrets",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Roam Secrets",
 	"description": "Ask a person for a secret in a dialog, keep it out of the conversation, and let agents use it within a scope and time.",
-	"requires": ["pi.secrets"]
+	"requires": ["pi.secrets", "pi.harness"]
 }

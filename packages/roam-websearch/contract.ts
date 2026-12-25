@@ -19,6 +19,7 @@ import {
 	str,
 	union,
 } from "@earendil-works/pi-roam/v1";
+import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { roamWebSearchPlugin } from "./plugin.ts";
 
@@ -95,15 +96,14 @@ export const WebSearch = roamWebSearchPlugin.remote("query", {
 	},
 });
 
+/** The web search tools' switches, in the order Settings shows them. */
+export const SEARCH_SWITCHES = ["search"] as const;
+
 /**
- * The web search kind (`roam.websearch.search`): its agent form is the namespace the search tool lives under
- * (`roam__websearch__search`). No thing of it is made: it carries the agents' tools only.
+ * The web search tools kind (`roam.websearch.search`, an agent tools kind): one switch per tool (`search`), seeded in
+ * Pi as "Web search tools". Its agent form is the namespace the tool lives under (`roam__websearch__search`).
  */
-export const SearchKind = roamWebSearchPlugin.thing("search", {
-	version: 1,
-	ticks: {},
-	input: obj({}),
-});
+export const SearchKind = roamWebSearchPlugin.thing("search", toolSwitches(SEARCH_SWITCHES, "Web search tools"));
 
 /**
  * The web search settings thing (kind `roam.websearch.settings`): one seeded in Pi, visible to people at Admin. Its
