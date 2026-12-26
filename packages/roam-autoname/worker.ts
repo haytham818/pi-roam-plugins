@@ -386,20 +386,25 @@ export default defineFacet((host, facet) => {
 						if (api.conversationId !== conversationId(known.main)) return;
 						checking = true;
 						try {
+							// Only the first input of the main conversation decides: auto naming runs when a person sent it,
+							// and is checked off for good when another author (such as a coordinator starting the thread) did.
 							let cursor: Parameters<typeof api.entries>[2];
-							let said: string | undefined;
-							for (let pages = 0; pages < 5 && said === undefined; pages++) {
+							let first: { readonly kind: string; readonly said: string } | undefined;
+							for (let pages = 0; pages < 5 && first === undefined; pages++) {
 								const page = await api.entries({ order: "ascending" }, 50, cursor, context);
 								for (const entry of page.items) {
-									if (inputAuthor(entry)?.kind !== "person") continue;
-									said = saidOf(entry);
+									const author = inputAuthor(entry);
+									if (author === undefined) continue;
+									first = { kind: author.kind, said: saidOf(entry) };
 									break;
 								}
 								cursor = page.next;
 								if (cursor === undefined) break;
 							}
-							if (said === undefined) return;
+							if (first === undefined) return;
 							autoChecked = true;
+							if (first.kind !== "person") return;
+							const said = first.said;
 							keepingAlive(() => autoName(said, BACKGROUND_CONTEXT));
 						} catch (error) {
 							reportError("roam-autoname: reading the first message", error, BACKGROUND_CONTEXT);

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type Reference, Workspace } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, type Reference, uuidv7, Workspace } from "@earendil-works/pi-roam/v1";
 import type { ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import {
@@ -102,11 +102,35 @@ it("seeds the settings thing and saves the owner's model choice", async () => {
 	}
 });
 
-it("names a session from its first message with the configured model", async () => {
+it("names a session when its first input is from a person", async () => {
 	await configure({ provider: autoProvider, model: ids.model("faux-1"), thinking: "off" });
 	h.respond([fauxAssistantMessage([fauxText("Done.")])]);
 	assert.equal((await h.ask("Please fix the login bug in the app.", context)).status, "done");
 	await named("Auto title");
+});
+
+it("does not name a session whose first input is not from a person, nor a later person input", async () => {
+	await configure({ provider: autoProvider, model: ids.model("faux-1"), thinking: "off" });
+	const before = await sessionName();
+	const open = await h.harness(context);
+	h.respond([fauxAssistantMessage([fauxText("Done.")])]);
+	const author = { kind: "agent", session: ids.session("coordinator"), name: "Coordinator" } as const;
+	const id = await open.submit(
+		undefined,
+		{ text: "Start this thread with a brief.", requestId: uuidv7(), author },
+		context,
+	);
+	assert.equal((await (await open.durable.submission(id, context))!.wait(context)).status, "done");
+	assert.equal(await sessionName(), before);
+
+	// A person speaking later must not trigger naming either: the first input already said no.
+	h.respond([fauxAssistantMessage([fauxText("Done.")]), fauxAssistantMessage([fauxText("Auto title")])]);
+	assert.equal((await h.ask("Please fix the login bug in the app.", context)).status, "done");
+	const deadline = Date.now() + 750;
+	while (Date.now() < deadline) {
+		assert.equal(await sessionName(), before);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
 });
 
 it("regenerates the name when Auto rename is requested", async () => {
