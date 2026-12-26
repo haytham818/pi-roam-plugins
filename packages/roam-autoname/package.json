@@ -23,8 +23,8 @@
 	},
 	"scripts": {
 		"format": "biome check --write .",
-		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
-		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
-		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
+		"check": "node ../../scripts/with-node.mjs tsc -p . && biome check --error-on-warnings . && node ../../scripts/with-node.mjs pi-roam plugin check .",
+		"test": "node ../../scripts/with-node.mjs node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"test:page": "node ../../scripts/with-node.mjs node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
 	}
 }

@@ -26,6 +26,7 @@
 ├── package.json          根：npm workspaces + chord.plugins（"packages/*"）与仓库级脚本
 ├── biome.json            继承 @earendil-works/pi-roam/biome.plugin.json
 ├── scripts/typecheck.mjs 对每个插件包运行 tsc
+├── scripts/with-node.mjs 用合适的 Node（>= 26.15.1）运行命令
 ├── archive/              已归档插件（不参与 workspaces、构建与发布）
 ├── packages/
     └── roam-secrets/     一个插件目录（每个子目录即一个 npm workspace 与一个 Pi Roam 插件）
@@ -47,12 +48,17 @@
 
 ## 环境要求
 
-- Node.js >= 26.15.1（与 Pi Roam 一致；Pi Roam 的安装目录自带 Node，例如 Linux 下 `~/.local/share/pi/install/node/<version>/bin`）。
+- Node.js >= 26.15.1（与 Pi Roam 一致）。仓库里的 npm 脚本都通过 `scripts/with-node.mjs` 自动寻找合适的 Node，系统 PATH 上的 node 较旧也可以直接运行，无需手动切换版本。查找顺序：
+  1. 环境变量 `PI_ROAM_NODE`（优先；若指向的 Node 版本不够会直接报错）或 `NODE`（指向 Node >= 26.15.1 时采用，否则忽略，因为 npm 会把 `NODE` 设为当前运行 npm 的 node）；
+  2. `PATH` 上的 `node`（版本足够即用）；
+  3. Pi Roam 安装目录自带的 Node，按版本取最新：`~/.local/share/pi/install/pi-roam/<version>/node/bin/node`（构建目录下的 `node/bin`）以及 `~/.local/share/pi/install/node/<version>/bin/node`（macOS/Windows 对应 Pi 的数据目录，Linux 下可用 `XDG_DATA_HOME` 覆盖 `~/.local/share`）。
+
+  找到的 Node 所在目录会被放到子进程 `PATH` 的最前面，所以脚本里的 `tsc`、`pi-roam` 等命令也会使用同一个 Node。找不到合适的 Node 时会给出明确的错误提示，也可以临时用 `PI_ROAM_NODE=/path/to/node npm test` 指定。
 - npm（使用 npm workspaces）。
 
 ## 常用命令
 
-在仓库根目录运行：
+在仓库根目录运行（无需先切换 Node 版本，脚本会自动选用 >= 26.15.1 的 Node）：
 
 ```sh
 npm install --ignore-scripts   # 安装根目录与所有 workspace 的依赖
