@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "test.leftover",
+	"version": "0.1.0",
+	"title": "Leftover fixture",
+	"description": "A fixture plugin that seeds one fixed entry, for the roam-things tests."
+}

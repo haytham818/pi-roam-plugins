@@ -1,0 +1,149 @@
+/* The ChoiceRow replacement: the same grid and states as the things plugin's rows, plus the danger look of the
+ * orphan entry menu's Delete item. */
+
+.item {
+	position: relative;
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.row {
+	display: grid;
+	grid-template-columns: var(--semantic-dimension-size-icon) fit-content(70%) minmax(0, 1fr);
+	align-items: center;
+	column-gap: var(--semantic-dimension-space-gap-medium);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-large);
+	padding-block: 0;
+	padding-inline: var(--semantic-dimension-space-padding-small);
+	padding-inline-start: calc(
+		var(--semantic-dimension-space-padding-small) +
+		var(--row-depth, 0) *
+		var(--semantic-dimension-space-padding-large)
+	);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+	box-sizing: border-box;
+}
+
+.row[data-iconless] {
+	grid-template-columns: fit-content(70%) minmax(0, 1fr);
+}
+
+.row[data-narrow] {
+	min-block-size: var(--semantic-dimension-size-x-large);
+}
+
+button.row,
+a.row {
+	cursor: pointer;
+	text-decoration: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.row[data-current] {
+	border-radius: 0;
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+@media (hover: hover) {
+	.row:is(button:enabled, a):hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.row:is(button:enabled, a):active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.row:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+}
+
+.row:disabled,
+.row[data-disabled] {
+	opacity: var(--semantic-number-opacity-disabled);
+	cursor: default;
+}
+
+.row[data-more] {
+	padding-inline-end: calc(var(--semantic-dimension-space-padding-small) + var(--semantic-dimension-size-medium));
+}
+
+.row[data-more][data-narrow] {
+	padding-inline-end: calc(var(--semantic-dimension-space-padding-small) + var(--semantic-dimension-size-x-large));
+}
+
+.more {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: var(--semantic-dimension-space-padding-x-small);
+	margin-block: auto;
+}
+
+.row[data-narrow] + .more {
+	inline-size: var(--semantic-dimension-size-x-large);
+	block-size: var(--semantic-dimension-size-x-large);
+	inset-inline-end: 0;
+}
+
+.icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.icon > svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.label {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.labelLines {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+}
+
+.description {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.end {
+	display: inline-flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.end > svg {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.dangerMenuItem[role="menuitem"],
+.dangerMenuItem svg {
+	color: var(--semantic-color-text-negative);
+}

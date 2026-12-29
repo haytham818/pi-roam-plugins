@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "roam.things",
+	"version": "0.1.0",
+	"title": "Roam Things",
+	"description": "Inspect every entry in Pi and remove entries left behind after their plugin is uninstalled.",
+	"requires": ["pi.things"]
+}

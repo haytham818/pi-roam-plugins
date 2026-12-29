@@ -10,6 +10,7 @@
 - [Roam Web Search](packages/roam-websearch/README.md)（`roam.websearch`）：为 agent 提供网络搜索工具（Exa 或 Tavily）；所有者在 Pi 设置的「Web search」条目选择提供商并把 API 密钥保存到 Pi 的 Vault，密钥只在服务端使用。
 - [Roam Auto Name](packages/roam-autoname/README.md)（`roam.autoname`）：自动为对话命名；用户发送第一条消息时用配置的模型生成标题，也可以在对话右键菜单里点击「自动重命名」手动重新生成，模型在 Pi 设置的「自动重命名」中选择。
 - [Roam Ask](packages/roam-ask/README.md)（`roam.ask`）：增强的提问工具；agent 用 `roam__ask__question__ask` 一次问多个问题（写作回答、单选、多选，可带「其他」自由填写），工具调用等待回答并直接返回答案。工具在设置的「Agent tools」中可开关（种子名「Ask tools」）；「Ask」设置条目可屏蔽 Pi 自带的 `ask` 工具。
+- [Roam Things](packages/roam-things/README.md)（`roam.things`）：查看并管理 Pi 中的条目；「全局」设置中的「条目管理」页面列出并清理插件被移除后遗留的条目，这些条目的行菜单也提供「删除」。
 
 ## 归档插件
 
