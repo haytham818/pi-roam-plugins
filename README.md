@@ -6,6 +6,7 @@
 
 ## 插件
 
+- [Roam Compaction](packages/roam-compaction/README.md)（`roam.compaction`）：调整自动上下文压缩的阈值（预留 token、后台压缩提前量、保留最近 token 与自动压缩开关）；在 Pi 设置的「压缩阈值」中修改，对所有会话（含已打开的）从下一次请求起生效。
 - [Roam Secrets](packages/roam-secrets/README.md)（`roam.secrets`）：通过对话框向人索要 secret，值不进入对话；agent 可在命令中通过 `run` 使用，输出自动脱敏。支持按会话/项目/全局记住，以及一次性使用或限时过期；Pi 设置的「Saved secrets」条目供所有者查看与删除。
 - [Roam Web Search](packages/roam-websearch/README.md)（`roam.websearch`）：为 agent 提供网络搜索工具（Exa 或 Tavily）；所有者在 Pi 设置的「Web search」条目选择提供商并把 API 密钥保存到 Pi 的 Vault，密钥只在服务端使用。
 - [Roam Auto Name](packages/roam-autoname/README.md)（`roam.autoname`）：自动为对话命名；用户发送第一条消息时用配置的模型生成标题，也可以在对话右键菜单里点击「自动重命名」手动重新生成，模型在 Pi 设置的「自动重命名」中选择。

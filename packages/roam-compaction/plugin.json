@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "roam.compaction",
+	"version": "0.1.0",
+	"title": "Roam Compaction",
+	"description": "调整自动上下文压缩的阈值：预留 token、后台压缩提前量和保留的最近上下文；在 Pi 设置的「压缩阈值」中修改，对所有会话生效。",
+	"icon": "compress",
+	"requires": ["pi.things", "pi.harness"]
+}
