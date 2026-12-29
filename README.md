@@ -66,7 +66,7 @@ npm install --ignore-scripts   # 安装根目录与所有 workspace 的依赖
 npm run format                 # Biome 格式化与自动修复
 npm run check                  # 各插件 tsc + Biome + pi-roam plugin check
 npm test                       # 所有插件的服务端测试（packages/*/test/*.test.ts）
-npm run test:page              # 所有插件的页面测试（packages/*/test/*.test.tsx）
+npm run test:page              # 所有插件的页面组件测试（Chromium；packages/*/test/*.test.tsx）
 ```
 
 单个插件也可以在它自己的目录里运行：

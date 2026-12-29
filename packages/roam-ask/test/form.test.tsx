@@ -3,11 +3,10 @@
 // message, Decline, and a settled request's read-only answers.
 
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, it } from "node:test";
+import { it } from "node:test";
 import type { Static } from "@earendil-works/pi-roam/v1";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
+import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import type { RequestFormProps } from "@earendil-works/pi-roam/v1/web";
 import { componentOf, ErrorLine } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
@@ -20,9 +19,12 @@ const REQUEST = "req-1" as RequestFormProps<never, never>["request"];
 
 type Props = RequestFormProps<Static<typeof AskRequest.input>, Static<typeof AskRequest.answer>>;
 
-let page: PageStandIns;
-let answered: unknown[];
-let declined: boolean;
+// The things plugin's error line, drawn as plain text so the test reads its message.
+const COMPONENTS = [
+	componentOf(ErrorLine, ({ text }: { readonly text?: string }) =>
+		text === undefined ? null : <p role="alert">{text}</p>,
+	),
+];
 
 /** The form with the draft kept as the request's card keeps it: `setDraft` re-renders with the new value. */
 function Harness({ base }: { readonly base: Props }) {
@@ -30,7 +32,7 @@ function Harness({ base }: { readonly base: Props }) {
 	return <AskForm {...base} draft={draft} setDraft={setDraft} />;
 }
 
-function props(overrides: Partial<Props> = {}): Props {
+function props(overrides: Partial<Props> = {}, answered: unknown[] = [], state = { declined: false }): Props {
 	return {
 		request: REQUEST,
 		workspace: WORKSPACE,
@@ -59,28 +61,16 @@ function props(overrides: Partial<Props> = {}): Props {
 			answered.push(value);
 		},
 		decline: async () => {
-			declined = true;
+			state.declined = true;
 		},
 		...overrides,
 	};
 }
 
-beforeEach(async () => {
-	answered = [];
-	declined = false;
-	page = await pageStandIns(
-		{
-			// The things plugin's error line, drawn as plain text so the test reads its message.
-			components: [componentOf(ErrorLine, ({ text }) => (text === undefined ? null : <p role="alert">{text}</p>))],
-			serve: [],
-		},
-		context,
-	);
-});
-afterEach(() => page.close(context));
-
 it("submits checkboxes, a single choice and written text together, in the questions' order", async () => {
-	page.render(<Harness base={props()} />);
+	const answered: unknown[] = [];
+	const page = await componentPage({ builtIns: [], components: COMPONENTS });
+	page.render(<Harness base={props({}, answered)} />);
 	await page.screen.findByLabelText("Anything else?");
 	await page.user.click(page.screen.getByRole("checkbox", { name: "A" }));
 	await page.user.click(page.screen.getByRole("checkbox", { name: "C" }));
@@ -98,7 +88,9 @@ it("submits checkboxes, a single choice and written text together, in the questi
 });
 
 it("refuses a submit with a required question empty, then sends the person's own answer in text", async () => {
-	page.render(<Harness base={props()} />);
+	const answered: unknown[] = [];
+	const page = await componentPage({ builtIns: [], components: COMPONENTS });
+	page.render(<Harness base={props({}, answered)} />);
 	await page.screen.findByLabelText("Anything else?");
 	await page.user.click(page.screen.getByRole("button", { name: "Send answers" }));
 	await page.screen.findByText("Answer the required questions first.");
@@ -115,27 +107,26 @@ it("refuses a submit with a required question empty, then sends the person's own
 });
 
 it("declines on Decline and shows the person's answers once settled", async () => {
-	page.render(<Harness base={props()} />);
+	const answered: unknown[] = [];
+	const state = { declined: false };
+	const page = await componentPage({ builtIns: [], components: COMPONENTS });
+	page.render(<Harness base={props({}, answered, state)} />);
 	await page.screen.findByLabelText("Anything else?");
 	await page.user.click(page.screen.getByRole("button", { name: "Decline" }));
-	await waitFor(() => assert.equal(declined, true));
-	page.close(context);
-	page = await pageStandIns(
-		{
-			components: [componentOf(ErrorLine, ({ text }) => (text === undefined ? null : <p role="alert">{text}</p>))],
-			serve: [],
-		},
-		context,
-	);
+	await waitFor(() => assert.equal(state.declined, true));
 	page.render(
 		<Harness
-			base={props({
-				status: "resolved",
-				canAnswer: false,
-				mine: {
-					answers: [{ id: "topics", choices: ["A", "C"] }, { id: "pick", text: "Zed" }, { id: "note" }],
+			base={props(
+				{
+					status: "resolved",
+					canAnswer: false,
+					mine: {
+						answers: [{ id: "topics", choices: ["A", "C"] }, { id: "pick", text: "Zed" }, { id: "note" }],
+					},
 				},
-			})}
+				answered,
+				state,
+			)}
 		/>,
 	);
 	await page.screen.findByText("Which topics?: A, C");

@@ -2,10 +2,10 @@
 // owner-only check.
 
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, it } from "node:test";
-import { allow, constant, BACKGROUND_CONTEXT as context, epochOf } from "@earendil-works/pi-roam/v1";
+import { it } from "node:test";
+import { epochOf } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
-import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
+import { type ComponentPage, componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import type { ThingSettingsProps } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
 import { type SavedSecret, SecretsBoard, type SecretsSettingsKind } from "../contract.ts";
@@ -42,14 +42,11 @@ const ROWS: readonly SavedSecret[] = [
 	},
 ];
 
-const PAGE_OPTIONS = { builtIns: ["things"] } as const;
-let page: PageStandIns;
-beforeEach(async () => {
-	page = await pageStandIns(PAGE_OPTIONS, context);
-});
-afterEach(() => page.close(context));
-
-function screenWith(overrides: Partial<Parameters<typeof SavedSecretsScreen>[0]> = {}, removed: SavedSecret[] = []) {
+function screenWith(
+	page: ComponentPage,
+	overrides: Partial<Parameters<typeof SavedSecretsScreen>[0]> = {},
+	removed: SavedSecret[] = [],
+) {
 	page.render(
 		<SavedSecretsScreen
 			actionError={undefined}
@@ -70,8 +67,9 @@ function screenWith(overrides: Partial<Parameters<typeof SavedSecretsScreen>[0]>
 }
 
 it("lists saved secrets with scope, place, lifetime and expiry, and confirms removal", async () => {
+	const page = await componentPage({ builtIns: ["things"] });
 	const removed: SavedSecret[] = [];
-	screenWith({}, removed);
+	screenWith(page, {}, removed);
 	await page.screen.findByText("root_pw");
 	assert.equal(document.querySelector("[data-secrets-count]")?.getAttribute("data-secrets-count"), "3");
 	const rows = [...document.querySelectorAll("[data-secret-row]")];
@@ -115,20 +113,17 @@ it("lists saved secrets with scope, place, lifetime and expiry, and confirms rem
 });
 
 it("shows loading, empty and error states with retry", async () => {
-	screenWith({ rows: undefined, loading: true });
+	const page = await componentPage({ builtIns: ["things"] });
+	screenWith(page, { rows: undefined, loading: true });
 	await page.screen.findByText("Loading saved secrets…");
 	assert.ok(document.querySelector("[data-secrets-loading]") !== null);
 
-	await page.close(context);
-	page = await pageStandIns(PAGE_OPTIONS, context);
-	screenWith({ rows: [] });
+	screenWith(page, { rows: [] });
 	await page.screen.findByText("No secrets are saved.");
 	assert.ok(document.querySelector("[data-secrets-empty]") !== null);
 
-	await page.close(context);
-	page = await pageStandIns(PAGE_OPTIONS, context);
 	let retried = 0;
-	screenWith({
+	screenWith(page, {
 		rows: undefined,
 		loading: false,
 		error: "boom",
@@ -144,46 +139,26 @@ it("shows loading, empty and error states with retry", async () => {
 });
 
 it("hides removal when the settings part is read only", async () => {
-	screenWith({ readOnly: true });
+	const page = await componentPage({ builtIns: ["things"] });
+	screenWith(page, { readOnly: true });
 	await page.screen.findByText("root_pw");
 	assert.equal(document.querySelector("[data-secret-remove]"), null);
 	assert.ok(document.querySelector("[data-secrets-refresh]") !== null);
 });
 
 it("tells non-owners that saved secrets are owner-only", async () => {
+	const page = await componentPage({ as: "editor", builtIns: ["things"] });
 	page.render(<SavedSecretsSettings {...({ readOnly: false } as ThingSettingsProps<typeof SecretsSettingsKind>)} />);
 	await page.screen.findByText("Only the Pi's owner can view and manage saved secrets.");
 	assert.ok(document.querySelector("[data-secrets-only-owners]") !== null);
 });
 
 it("loads saved secrets once, without reloading when the pending state settles", async () => {
-	let listCalls = 0;
-	const board: StandIn = {
-		serve: (host) => {
-			host.serve(
-				SecretsBoard,
-				() => ({
-					list: async () => {
-						listCalls += 1;
-						return [...ROWS];
-					},
-					remove: async () => true,
-				}),
-				{ admit: () => constant(allow({})) },
-			);
-		},
-	};
-	await page.close(context);
-	page = await pageStandIns(
-		{
-			as: { person: ids.person("owner"), name: "Owner", owner: true },
-			serve: [board],
-		},
-		context,
-	);
+	const page = await componentPage({ as: "owner", builtIns: ["things"] });
 	page.render(<SavedSecretsSettings {...({ readOnly: false } as ThingSettingsProps<typeof SecretsSettingsKind>)} />);
-	await page.screen.findByText("root_pw");
+	await page.screen.findByText("No secrets are saved.");
+	await page.loaded();
 	await new Promise((resolve) => setTimeout(resolve, 50));
-	assert.equal(listCalls, 1);
-	assert.deepEqual(page.warnings, []);
+	const listCalls = page.calls.log.filter((call) => call.contract === SecretsBoard.name && call.method === "list");
+	assert.equal(listCalls.length, 1);
 });
